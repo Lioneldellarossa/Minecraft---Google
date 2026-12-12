@@ -1,0 +1,14 @@
+export const CHUNK_SIZE = 16;
+export const SUBCHUNK_HEIGHT = 16;
+export const SUBCHUNK_COUNT = 16;
+export const WORLD_HEIGHT = SUBCHUNK_HEIGHT * SUBCHUNK_COUNT; // 256
+export const SUBCHUNK_VOLUME = CHUNK_SIZE * SUBCHUNK_HEIGHT * CHUNK_SIZE; // 4096
+export const CHUNK_AREA = CHUNK_SIZE * CHUNK_SIZE; // 256
+export const SEA_LEVEL = 62;
+
+export const DEFAULT_RENDER_DISTANCE = 8;
+
+export const ATLAS_GRID_SIZE = 16;
+export const TILE_SIZE_PX = 16;
+export const ATLAS_SIZE_PX = ATLAS_GRID_SIZE * TILE_SIZE_PX; // 256
+export const ATLAS_TILE_UV_SPAN = 1 / ATLAS_GRID_SIZE; // 0.0625

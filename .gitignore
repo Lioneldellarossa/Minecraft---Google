@@ -3,5 +3,6 @@ dist/
 playwright-report/
 test-results/
 test-artifacts/
+debug.log
 *.local
 .DS_Store

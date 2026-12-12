@@ -7,13 +7,13 @@
 - [x] Debug-Bridge `window.__GAME__` (Dev/Test-only) implementiert und Rauchtest-Build bestanden
 
 ## M1: Voxel-Engine, Chunk-System & Meshing
-- [ ] Unit-Tests (SubChunk-Arrays, BlockRegistry >=30 Blöcke, Boundary-Culling, Greedy Meshing, Transparent-Bucket)
-- [ ] Flache TypedArrays (`Uint16Array`/`Uint8Array`) pro 16×16×16 Sub-Chunk
-- [ ] Dynamisches Chunk-Loading/-Unloading rund um den Spieler (Standard Render Distance 8)
-- [ ] Web Worker Pool für asynchrones Chunk-Meshing & Weltgenerierung
-- [ ] Greedy Meshing + Cross-Chunk Neighbor-Culling + separates Transparent-Mesh
-- [ ] Prozeduraler 16×16 Texture-Atlas (NearestFilter, UV-Inset, >=30 Blöcke)
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m1/`) geprüft
+- [x] Unit-Tests (SubChunk-Arrays, BlockRegistry >=30 Blöcke, Boundary-Culling, Greedy Meshing, Transparent-Bucket)
+- [x] Flache TypedArrays (`Uint16Array`/`Uint8Array`) pro 16×16×16 Sub-Chunk
+- [x] Dynamisches Chunk-Loading/-Unloading rund um den Spieler (Standard Render Distance 8)
+- [x] Web Worker Pool für asynchrones Chunk-Meshing & Weltgenerierung
+- [x] Greedy Meshing + Cross-Chunk Neighbor-Culling + separates Transparent-Mesh
+- [x] Prozeduraler 16×16 Texture-Atlas (NearestFilter, UV-Inset, >=30 Blöcke)
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m1/`) geprüft
 
 ## M2: Prozedurale Weltgenerierung & Biome
 - [ ] Unit-Tests (deterministische Noise, Biome, Höhlen, Erze, Bäume über Chunk-Grenzen)
