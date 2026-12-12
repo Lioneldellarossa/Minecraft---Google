@@ -1,6 +1,7 @@
 import { getBlockByKey, getBlockDef } from './blocks/BlockRegistry';
 import { attachDebugBridge, createDefaultDebugBridge } from './debug/DebugBridge';
 import { GameEngine } from './engine/GameEngine';
+import type { MobType } from './gameplay/MobSystem';
 
 function bootstrap(): void {
   const app = document.getElementById('app');
@@ -24,9 +25,9 @@ function bootstrap(): void {
           inWater: engine.player.inWater,
           isFlying: engine.player.isFlying,
           isSneaking: engine.player.isSneaking,
-          health: 20,
-          hunger: 20,
-          oxygen: 20,
+          health: engine.vitals.health,
+          hunger: engine.vitals.hunger,
+          oxygen: engine.vitals.oxygen,
           gameMode: engine.player.gameMode,
         }),
         getCameraState: () => ({
@@ -81,6 +82,14 @@ function bootstrap(): void {
             distance: hit.distance,
           };
         },
+        getMobs: () =>
+          engine.mobs.getMobs().map((m) => ({
+            id: m.id,
+            type: m.type,
+            position: { x: m.x, y: m.y, z: m.z },
+            health: m.health,
+            onFire: m.onFire,
+          })),
         getDroppedItems: () =>
           engine.droppedItems.getItems().map((d) => ({
             id: d.id,
@@ -98,6 +107,10 @@ function bootstrap(): void {
         },
         giveItem: (itemId, count = 1) => engine.giveItem(itemId, count),
         setGameMode: (mode) => engine.setGameMode(mode),
+        spawnMob: (type, x, y, z) => {
+          const mob = engine.mobs.spawn(type as MobType, x, y, z);
+          return mob ? mob.id : null;
+        },
         waitForChunks: () =>
           engine.worldManager.waitUntilReady(engine.player.position.x, engine.player.position.z),
         stepSimulation: (dt) => engine.stepSimulation(dt),

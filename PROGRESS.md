@@ -48,11 +48,11 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m5/`) geprüft
 
 ## M6: Survival-Systeme & Mobs
-- [ ] Unit-Tests (Leben, Hunger, Sauerstoff, Fallschaden, Regeneration, Mob-KI, Explosion, Tageslicht-Brand)
-- [ ] Leben (10 Herzen), Hunger (10 Keulen), Sauerstoff, Fallschaden, Ertrinken, Essen, Tod/Respawn (Drop/KeepInventory)
-- [ ] Passiv-Mobs (Schaf, Schwein, Kuh) & Feind-Mobs (Zombie brennt bei Tag, Skelett mit Pfeilen, Creeper mit Explosion)
-- [ ] Voxel-Gliedmaßen mit Laufanimation, KI, Hindernis-Sprung, Knockback, Rot-Flash & Despawn
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m6/`) geprüft
+- [x] Unit-Tests (Leben, Hunger, Sauerstoff, Fallschaden, Regeneration, Mob-KI, Explosion, Tageslicht-Brand)
+- [x] Leben (10 Herzen), Hunger (10 Keulen), Sauerstoff, Fallschaden, Ertrinken, Essen, Tod/Respawn (Drop/KeepInventory)
+- [x] Passiv-Mobs (Schaf, Schwein, Kuh) & Feind-Mobs (Zombie brennt bei Tag, Skelett mit Pfeilen, Creeper mit Explosion)
+- [x] Voxel-Gliedmaßen mit Laufanimation, KI, Hindernis-Sprung, Knockback, Rot-Flash & Despawn
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m6/`) geprüft
 
 ## M7: Erweiterte Welt-Mechaniken
 - [ ] Unit-Tests (Truhen-Speicher, Türen, Leitern, Fackel-Halterung, Wasser/Lava-Ausbreitung & Obsidian/Bruchstein)
