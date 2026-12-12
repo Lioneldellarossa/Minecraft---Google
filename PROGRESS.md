@@ -23,12 +23,12 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m2/`) geprüft
 
 ## M3: Spieler-Physik, Steuerung & Block-Interaktion
-- [ ] Unit-Tests (AABB-Kollision X/Y/Z, Sneak-Edge-Clamp, Wasserphysik, 3D DDA Raycast, Abbau/Platzieren)
-- [ ] First-Person-Kamera mit Pointer Lock, Sensitivität & FOV (inkl. Sprint-FOV-Kick)
-- [ ] Physik: Schwerkraft, Springen, Sprinten, Schleichen, Schwimmen/Tauchen, Survival & Creative (Doppelleertaste Fliegen)
-- [ ] 3D-DDA-Raycast (5 Blöcke) + Wireframe Selection Box + Riss-Fortschritts-Animation & Partikel
-- [ ] Platzieren mit Self-Collision-Prüfung & Funktionsblock-Interaktion
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m3/`) geprüft
+- [x] Unit-Tests (AABB-Kollision X/Y/Z, Sneak-Edge-Clamp, Wasserphysik, 3D DDA Raycast, Abbau/Platzieren)
+- [x] First-Person-Kamera mit Pointer Lock, Sensitivität & FOV (inkl. Sprint-FOV-Kick)
+- [x] Physik: Schwerkraft, Springen, Sprinten, Schleichen, Schwimmen/Tauchen, Survival & Creative (Doppelleertaste Fliegen)
+- [x] 3D-DDA-Raycast (5 Blöcke) + Wireframe Selection Box + Riss-Fortschritts-Animation & Partikel
+- [x] Platzieren mit Self-Collision-Prüfung & Funktionsblock-Interaktion
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m3/`) geprüft
 
 ## M4: Beleuchtung, Atmosphäre & Audio
 - [ ] Unit-Tests (BFS SkyLight & BlockLight, dynamische Removal/Add-Updates, Per-Vertex AO, Tag/Nacht-Kurven)
