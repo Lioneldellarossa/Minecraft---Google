@@ -47,6 +47,15 @@ function bootstrap(): void {
             phase: sky.phase,
           };
         },
+        getInventory: () => {
+          const ser = engine.inventory.serialize();
+          return {
+            selectedSlot: ser.selectedSlot,
+            hotbar: ser.hotbar,
+            main: ser.main,
+            armor: ser.armor,
+          };
+        },
         getFps: () => engine.getPerfStats().fps,
         getPerfStats: () => engine.getPerfStats(),
         getLoadedChunks: () =>
@@ -72,6 +81,13 @@ function bootstrap(): void {
             distance: hit.distance,
           };
         },
+        getDroppedItems: () =>
+          engine.droppedItems.getItems().map((d) => ({
+            id: d.id,
+            itemId: d.stack.itemId,
+            count: d.stack.count,
+            position: { x: d.x, y: d.y, z: d.z },
+          })),
         teleport: (x, y, z) => engine.teleport(x, y, z),
         setLook: (yaw, pitch) => engine.setLook(yaw, pitch),
         setTime: (ticks) => engine.setTime(ticks),
@@ -80,6 +96,7 @@ function bootstrap(): void {
           if (!def) return;
           engine.worldManager.setBlockAndRelight(x, y, z, def.id, meta);
         },
+        giveItem: (itemId, count = 1) => engine.giveItem(itemId, count),
         setGameMode: (mode) => engine.setGameMode(mode),
         waitForChunks: () =>
           engine.worldManager.waitUntilReady(engine.player.position.x, engine.player.position.z),

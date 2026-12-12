@@ -30,6 +30,10 @@ test('M3 supports physics, raycasting, selection box, mining cracks, and block p
     await g.waitForChunks();
 
     g.setGameMode('survival');
+    g.giveItem('stone_pickaxe', 1);
+    g.giveItem('dirt', 1);
+    g.giveItem('cobblestone', 1);
+    g.giveItem('oak_planks', 16);
     g.teleport(0.5, 100.05, 0.5);
     g.setLook(0, -0.28);
     g.stepSimulation(0.2);
@@ -57,14 +61,14 @@ test('M3 supports physics, raycasting, selection box, mining cracks, and block p
   await page.mouse.move(640, 360);
   await page.mouse.down({ button: 'left' });
   await page.evaluate(() => {
-    window.__GAME__?.stepSimulation(1.1);
+    window.__GAME__?.stepSimulation(0.35);
   });
   await page.waitForTimeout(100);
   await page.screenshot({ path: path.join(outDir, 'mining-cracks.png') });
 
-  // Finish mining cobblestone
+  // Finish mining cobblestone without breaking the block underneath
   await page.evaluate(async () => {
-    window.__GAME__?.stepSimulation(1.5);
+    window.__GAME__?.stepSimulation(0.45);
     await window.__GAME__?.waitForChunks();
   });
   await page.mouse.up({ button: 'left' });

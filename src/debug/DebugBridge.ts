@@ -35,8 +35,8 @@ export interface WorldTimeDebugState {
 export interface ItemStackDebug {
   readonly itemId: string;
   readonly count: number;
-  readonly durability?: number;
-  readonly maxDurability?: number;
+  readonly durability?: number | undefined;
+  readonly maxDurability?: number | undefined;
 }
 
 export interface InventoryDebugState {

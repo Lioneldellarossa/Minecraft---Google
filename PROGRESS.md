@@ -39,13 +39,13 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m4/`) geprüft
 
 ## M5: Inventar, Werkzeuge, Crafting & Schmelzen
-- [ ] Unit-Tests (Inventar-Slots, Stack/Split/Shift-Transfer, 2x2 & 3x3 Rezepte, Tool-Tiers/Haltbarkeit, Ofen, Drops)
-- [ ] 9er-Hotbar + 27er-Inventar + 4 Rüstungsslots + 2×2-Crafting inkl. Drag&Drop, Rechts-Halbieren, Shift-Klick
-- [ ] Werkbank (3×3) & Rezept-Registry (Werkzeuge/Schwerter/Rüstung Holz–Diamant, Türen, Leitern, Treppen/Stufen, Brot)
-- [ ] Werkzeug-Effizienz, Abbau-Stufen & Haltbarkeitsbalken
-- [ ] Ofen (Brennstoff + Eingang -> Ausgang, Hintergrund-Simulation)
-- [ ] Gedroppte 3D-Items (Rotation/Schweben, Physik, Magnet-Aufnahme)
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m5/`) geprüft
+- [x] Unit-Tests (Inventar-Slots, Stack/Split/Shift-Transfer, 2x2 & 3x3 Rezepte, Tool-Tiers/Haltbarkeit, Ofen, Drops)
+- [x] 9er-Hotbar + 27er-Inventar + 4 Rüstungsslots + 2×2-Crafting inkl. Drag&Drop, Rechts-Halbieren, Shift-Klick
+- [x] Werkbank (3×3) & Rezept-Registry (Werkzeuge/Schwerter/Rüstung Holz–Diamant, Türen, Leitern, Treppen/Stufen, Brot)
+- [x] Werkzeug-Effizienz, Abbau-Stufen & Haltbarkeitsbalken
+- [x] Ofen (Brennstoff + Eingang -> Ausgang, Hintergrund-Simulation)
+- [x] Gedroppte 3D-Items (Rotation/Schweben, Physik, Magnet-Aufnahme)
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m5/`) geprüft
 
 ## M6: Survival-Systeme & Mobs
 - [ ] Unit-Tests (Leben, Hunger, Sauerstoff, Fallschaden, Regeneration, Mob-KI, Explosion, Tageslicht-Brand)
