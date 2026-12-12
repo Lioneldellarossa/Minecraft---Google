@@ -16,11 +16,11 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m1/`) geprüft
 
 ## M2: Prozedurale Weltgenerierung & Biome
-- [ ] Unit-Tests (deterministische Noise, Biome, Höhlen, Erze, Bäume über Chunk-Grenzen)
-- [ ] Multi-Octave Simplex/Perlin Noise + Continentalness/Erosion/Temperature/Humidity
-- [ ] >=6 Biome (Ocean, Beach, Plains, Forest, Birch Forest, Desert, Mountains, Snowy Taiga) mit Biom-Tinting
-- [ ] 3D-Höhlen (Cheese/Spaghetti), Erzadern nach Tiefe, Grundgestein, Meereshöhe, Bäume, Kakteen & Vegetation
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m2/`) geprüft
+- [x] Unit-Tests (deterministische Noise, Biome, Höhlen, Erze, Bäume über Chunk-Grenzen)
+- [x] Multi-Octave Simplex/Perlin Noise + Continentalness/Erosion/Temperature/Humidity
+- [x] >=6 Biome (Ocean, Beach, Plains, Forest, Birch Forest, Desert, Mountains, Snowy Taiga) mit Biom-Tinting
+- [x] 3D-Höhlen (Cheese/Spaghetti), Erzadern nach Tiefe, Grundgestein, Meereshöhe, Bäume, Kakteen & Vegetation
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m2/`) geprüft
 
 ## M3: Spieler-Physik, Steuerung & Block-Interaktion
 - [ ] Unit-Tests (AABB-Kollision X/Y/Z, Sneak-Edge-Clamp, Wasserphysik, 3D DDA Raycast, Abbau/Platzieren)

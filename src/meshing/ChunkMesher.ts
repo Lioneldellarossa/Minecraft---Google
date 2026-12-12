@@ -8,6 +8,7 @@ import {
 } from '../blocks/BlockRegistry';
 import { CHUNK_SIZE, SUBCHUNK_HEIGHT, WORLD_HEIGHT } from '../core/constants';
 import { computeTileUvOrigin } from '../render/AtlasGenerator';
+import { getBiomeTint } from '../world/Biomes';
 import type { ChunkColumn } from '../world/ChunkColumn';
 
 export interface ChunkNeighborhood {
@@ -41,15 +42,8 @@ export interface SubChunkMeshData {
 
 export type BiomeTintResolver = (biomeId: number, tint: TintKind) => readonly [number, number, number];
 
-const DEFAULT_GRASS_TINT: readonly [number, number, number] = [0.49, 0.78, 0.34];
-const DEFAULT_FOLIAGE_TINT: readonly [number, number, number] = [0.42, 0.72, 0.29];
+export const defaultTintResolver: BiomeTintResolver = getBiomeTint;
 const WHITE_TINT: readonly [number, number, number] = [1, 1, 1];
-
-export const defaultTintResolver: BiomeTintResolver = (_biomeId, tint) => {
-  if (tint === 'grass') return DEFAULT_GRASS_TINT;
-  if (tint === 'foliage') return DEFAULT_FOLIAGE_TINT;
-  return WHITE_TINT;
-};
 
 const AO_CURVE: readonly [number, number, number, number] = [0.48, 0.68, 0.85, 1.0];
 

@@ -66,14 +66,17 @@ export class VoxelWorldManager {
       void this.generateAndQueueNeighbors(coord.cx, coord.cz);
     }
 
-    // Mesh dirty chunks
+    // Mesh dirty chunks (batched to avoid flooding main thread during initial burst)
+    let meshDispatched = 0;
     for (const chunk of this.store.getAllChunks()) {
       if (chunk.dirtyMask === 0) continue;
+      if (meshDispatched >= maxDispatchesPerFrame) break;
       const key = chunkKey(chunk.cx, chunk.cz);
       if (this.meshingKeys.has(key)) continue;
       const mask = chunk.dirtyMask;
       chunk.dirtyMask = 0;
       this.meshingKeys.add(key);
+      meshDispatched++;
       void this.meshChunkColumn(chunk.cx, chunk.cz, mask);
     }
   }

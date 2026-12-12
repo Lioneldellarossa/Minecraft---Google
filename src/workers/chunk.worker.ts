@@ -1,6 +1,6 @@
 import { SUBCHUNK_COUNT } from '../core/constants';
 import { ChunkColumn } from '../world/ChunkColumn';
-import { generateM1Chunk } from '../world/M1FlatTerrain';
+import { generateWorldChunk } from '../world/WorldGenerator';
 import { meshSubChunk, type MeshBucketData, type SubChunkMeshData } from '../meshing/ChunkMesher';
 import type { WorkerRequest, WorkerResponse } from './workerProtocol';
 
@@ -22,7 +22,7 @@ export function processWorkerRequest(req: WorkerRequest): {
   transferables: Transferable[];
 } {
   if (req.kind === 'generate') {
-    const chunk = generateM1Chunk(req.cx, req.cz, req.seed);
+    const chunk = generateWorldChunk(req.cx, req.cz, req.seed);
     const serialized = chunk.serialize();
     const transferables: Transferable[] = [serialized.heightMap.buffer, serialized.biomeMap.buffer];
     for (const s of serialized.subChunks) {

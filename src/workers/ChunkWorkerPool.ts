@@ -1,6 +1,6 @@
 import { SUBCHUNK_COUNT } from '../core/constants';
 import { ChunkColumn, type ChunkColumnSerialized } from '../world/ChunkColumn';
-import { generateM1Chunk } from '../world/M1FlatTerrain';
+import { generateWorldChunk } from '../world/WorldGenerator';
 import { meshSubChunk, type ChunkNeighborhood, type SubChunkMeshData } from '../meshing/ChunkMesher';
 import type { WorkerRequest, WorkerResponse } from './workerProtocol';
 
@@ -86,7 +86,7 @@ export class ChunkWorkerPool {
 
   public async generateChunk(cx: number, cz: number, seed: number): Promise<ChunkColumn> {
     if (this.workers.length === 0) {
-      return generateM1Chunk(cx, cz, seed);
+      return generateWorldChunk(cx, cz, seed);
     }
 
     const res = await this.dispatch({

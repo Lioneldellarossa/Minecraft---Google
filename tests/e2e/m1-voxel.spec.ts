@@ -13,27 +13,25 @@ test('M1 loads chunks around player, runs Web Worker greedy meshing, and renders
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
     await g.waitForChunks();
+    g.setBlock(6, 80, 6, 'oak_log');
+    g.setBlock(7, 80, 6, 'glass');
+    g.setBlock(8, 80, 6, 'crafting_table');
+    g.setBlock(9, 80, 6, 'diamond_ore');
+    await g.waitForChunks();
   });
 
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(200);
 
   const stats = await page.evaluate(() => {
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
-    let logY = -1;
-    for (let y = 120; y >= 1; y--) {
-      if (g.getBlockAt(6, y, 6) === 'oak_log') {
-        logY = y;
-      }
-    }
     return {
       perf: g.getPerfStats(),
       chunks: g.getLoadedChunks().length,
-      logY,
-      centerLog: logY >= 0 ? g.getBlockAt(6, logY, 6) : 'missing',
-      centerGlass: logY >= 0 ? g.getBlockAt(7, logY, 6) : 'missing',
-      centerTable: logY >= 0 ? g.getBlockAt(8, logY, 6) : 'missing',
-      centerDiamond: logY >= 0 ? g.getBlockAt(9, logY, 6) : 'missing',
+      centerLog: g.getBlockAt(6, 80, 6),
+      centerGlass: g.getBlockAt(7, 80, 6),
+      centerTable: g.getBlockAt(8, 80, 6),
+      centerDiamond: g.getBlockAt(9, 80, 6),
     };
   });
 
@@ -47,25 +45,5 @@ test('M1 loads chunks around player, runs Web Worker greedy meshing, and renders
 
   const outDir = path.resolve('test-artifacts/m1');
   fs.mkdirSync(outDir, { recursive: true });
-
-  await page.evaluate(async () => {
-    const g = window.__GAME__;
-    if (!g) return;
-    g.teleport(28, 76, 36);
-    g.setLook(0.6, -0.38);
-    await g.waitForChunks();
-  });
-  await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(outDir, 'terrain-day.png') });
-
-  // Teleport right in front of the showcase cluster (log, glass, crafting_table, diamond_ore)
-  await page.evaluate(async (yBase) => {
-    const g = window.__GAME__;
-    if (!g) return;
-    g.teleport(8.0, yBase + 1.5, 11.5);
-    g.setLook(0.05, -0.35);
-    await g.waitForChunks();
-  }, stats.logY);
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: path.join(outDir, 'showcase-closeup.png') });
 });

@@ -7,6 +7,7 @@ import { createAtlasTexture } from './render/AtlasGenerator';
 import { createChunkMaterialSet } from './render/ChunkMaterial';
 import { ChunkSceneRenderer } from './render/ChunkSceneRenderer';
 import { ChunkWorkerPool } from './workers/ChunkWorkerPool';
+import { getBiomeDef } from './world/Biomes';
 import { WorldStore } from './world/WorldStore';
 
 function bootstrapM1(): void {
@@ -29,7 +30,7 @@ function bootstrapM1(): void {
   const skyColor = new THREE.Color(0x87ceeb);
   scene.background = skyColor;
 
-  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 180);
   const playerPos = { x: 8.5, y: 72, z: 16.5 };
   let yaw = 0;
   let pitch = -0.35;
@@ -52,7 +53,7 @@ function bootstrapM1(): void {
 
   const hud = document.createElement('div');
   hud.id = 'm1-hud';
-  hud.textContent = 'VoxelCraft — M1 Voxel-Engine & Greedy Meshing';
+  hud.textContent = 'VoxelCraft — M2 Prozedurale Biome & Weltgenerierung';
   hud.style.cssText =
     'position:absolute;top:12px;left:12px;padding:6px 12px;background:rgba(15,23,42,0.75);color:#f8fafc;font-family:monospace;font-size:13px;border-radius:4px;pointer-events:none;';
   app.appendChild(hud);
@@ -105,6 +106,7 @@ function bootstrapM1(): void {
           sky: store.getSkyLight(x, y, z),
           block: store.getBlockLight(x, y, z),
         }),
+        getBiomeAt: (x, z) => getBiomeDef(store.getBiome(x, z)).key,
         teleport: (x, y, z) => {
           playerPos.x = x;
           playerPos.y = y;
