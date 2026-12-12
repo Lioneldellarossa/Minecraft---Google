@@ -6,7 +6,7 @@ export const SUBCHUNK_VOLUME = CHUNK_SIZE * SUBCHUNK_HEIGHT * CHUNK_SIZE; // 409
 export const CHUNK_AREA = CHUNK_SIZE * CHUNK_SIZE; // 256
 export const SEA_LEVEL = 62;
 
-export const DEFAULT_RENDER_DISTANCE = 8;
+export const DEFAULT_RENDER_DISTANCE = 16;
 
 export const ATLAS_GRID_SIZE = 16;
 export const TILE_SIZE_PX = 16;

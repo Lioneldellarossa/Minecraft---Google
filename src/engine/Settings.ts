@@ -9,7 +9,7 @@ export interface GameSettings {
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  renderDistance: 8,
+  renderDistance: 16,
   fov: 75,
   mouseSensitivity: 0.0022,
   masterVolume: 0.65,
@@ -27,7 +27,7 @@ export function clampSettings(raw: Partial<GameSettings>): GameSettings {
   const vol = Number.isFinite(raw.masterVolume) ? (raw.masterVolume as number) : DEFAULT_SETTINGS.masterVolume;
 
   return {
-    renderDistance: Math.max(4, Math.min(12, rd)),
+    renderDistance: Math.max(4, Math.min(16, rd)),
     fov: Math.max(60, Math.min(110, fov)),
     mouseSensitivity: Math.max(0.0005, Math.min(0.008, sens)),
     masterVolume: Math.max(0, Math.min(1, vol)),

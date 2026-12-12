@@ -99,7 +99,7 @@ export class PauseSettingsScreen {
     this.panel.appendChild(title);
 
     this.panel.append(
-      this.makeSlider('setting-rd', 'Sichtweite (Chunks)', 4, 12, 1, this.settings.renderDistance, (v) => {
+      this.makeSlider('setting-rd', 'Sichtweite (Chunks)', 4, 16, 1, this.settings.renderDistance, (v) => {
         this.settings.renderDistance = v;
         this.handlers.onSettingsChanged({ ...this.settings });
       }),

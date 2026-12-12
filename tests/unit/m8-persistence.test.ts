@@ -100,7 +100,7 @@ describe('M8 Settings Clamping & F3 Debug Formatters', () => {
       fov: 10,
       masterVolume: -5,
     });
-    expect(clamped.renderDistance).toBe(12);
+    expect(clamped.renderDistance).toBe(16);
     expect(clamped.fov).toBe(60);
     expect(clamped.masterVolume).toBe(0);
   });

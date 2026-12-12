@@ -1,4 +1,4 @@
-import type { MaterialGroup } from '../blocks/BlockRegistry';
+import type { MaterialGroup } from "../blocks/BlockRegistry";
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -20,13 +20,13 @@ export class SoundEngine {
 
   public unlock(): void {
     const ctx = this.ensureContext();
-    if (ctx && ctx.state === 'suspended') {
+    if (ctx?.state === "suspended") {
       void ctx.resume();
     }
   }
 
   public playStep(group: MaterialGroup): void {
-    if (group === 'none') return;
+    if (group === "none") return;
     const freqMap: Record<MaterialGroup, number> = {
       none: 120,
       stone: 190,
@@ -45,73 +45,81 @@ export class SoundEngine {
   }
 
   public playBreak(group: MaterialGroup): void {
-    if (group === 'glass') {
-      this.triggerTone(2200, 1400, 0.08, 'triangle', 0.25);
-      this.triggerTone(3100, 1900, 0.07, 'sine', 0.2);
+    if (group === "glass") {
+      this.triggerTone(2200, 1400, 0.08, "triangle", 0.25);
+      this.triggerTone(3100, 1900, 0.07, "sine", 0.2);
       this.triggerNoiseBurst(2600, 0.11, 0.25);
       return;
     }
-    if (group === 'wood') {
-      this.triggerTone(220, 110, 0.09, 'triangle', 0.28);
+    if (group === "wood") {
+      this.triggerTone(220, 110, 0.09, "triangle", 0.28);
       this.triggerNoiseBurst(600, 0.09, 0.22);
       return;
     }
-    if (group === 'water') {
-      this.triggerTone(280, 520, 0.1, 'sine', 0.2);
+    if (group === "water") {
+      this.triggerTone(280, 520, 0.1, "sine", 0.2);
       this.triggerNoiseBurst(900, 0.1, 0.18);
       return;
     }
-    if (group === 'sand' || group === 'snow') {
+    if (group === "sand" || group === "snow") {
       this.triggerNoiseBurst(1200, 0.1, 0.26);
       return;
     }
-    if (group === 'grass_dirt' || group === 'foliage') {
-      this.triggerTone(145, 72, 0.08, 'sine', 0.24);
+    if (group === "grass_dirt" || group === "foliage") {
+      this.triggerTone(145, 72, 0.08, "sine", 0.24);
       this.triggerNoiseBurst(420, 0.09, 0.24);
       return;
     }
-    this.triggerTone(170, 82, 0.09, 'square', 0.16);
+    this.triggerTone(170, 82, 0.09, "square", 0.16);
     this.triggerNoiseBurst(780, 0.1, 0.28);
   }
 
   public playPlace(group: MaterialGroup): void {
-    const pitch = group === 'wood' ? 240 : group === 'glass' ? 520 : group === 'sand' ? 320 : 185;
-    this.triggerTone(pitch, pitch * 1.18, 0.06, 'triangle', 0.22);
+    const pitch =
+      group === "wood"
+        ? 240
+        : group === "glass"
+          ? 520
+          : group === "sand"
+            ? 320
+            : 185;
+    this.triggerTone(pitch, pitch * 1.18, 0.06, "triangle", 0.22);
     this.triggerNoiseBurst(pitch * 2.2, 0.05, 0.16);
   }
 
   public playUiClick(): void {
-    this.triggerTone(620, 740, 0.04, 'sine', 0.16);
+    this.triggerTone(620, 740, 0.04, "sine", 0.16);
   }
 
   public playPickup(): void {
-    this.triggerTone(580, 960, 0.07, 'sine', 0.22);
+    this.triggerTone(580, 960, 0.07, "sine", 0.22);
   }
 
   public playHurt(): void {
-    this.triggerTone(190, 85, 0.14, 'sawtooth', 0.26);
+    this.triggerTone(190, 85, 0.14, "sawtooth", 0.26);
     this.triggerNoiseBurst(380, 0.1, 0.2);
   }
 
   public playDoor(): void {
-    this.triggerTone(165, 225, 0.08, 'triangle', 0.24);
+    this.triggerTone(165, 225, 0.08, "triangle", 0.24);
   }
 
   public playBow(): void {
-    this.triggerTone(420, 180, 0.09, 'triangle', 0.22);
+    this.triggerTone(420, 180, 0.09, "triangle", 0.22);
   }
 
   public playExplosion(): void {
-    this.triggerTone(110, 32, 0.45, 'sawtooth', 0.38);
+    this.triggerTone(110, 32, 0.45, "sawtooth", 0.38);
     this.triggerNoiseBurst(260, 0.45, 0.45);
   }
 
   private ensureContext(): AudioContext | null {
     if (this.muted || this.masterVolume <= 0) return null;
-    if (typeof window === 'undefined') return null;
+    if (typeof window === "undefined") return null;
     const AudioCtx =
       window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {
       try {
@@ -138,7 +146,10 @@ export class SoundEngine {
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + durationSec);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(20, endFreq),
+      now + durationSec,
+    );
 
     gain.gain.setValueAtTime(gainLevel * this.masterVolume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
@@ -149,7 +160,11 @@ export class SoundEngine {
     osc.stop(now + durationSec + 0.01);
   }
 
-  private triggerNoiseBurst(centerFreq: number, durationSec: number, gainLevel: number): void {
+  private triggerNoiseBurst(
+    centerFreq: number,
+    durationSec: number,
+    gainLevel: number,
+  ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -168,7 +183,7 @@ export class SoundEngine {
     src.buffer = this.noiseBuffer;
 
     const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
+    filter.type = "bandpass";
     filter.frequency.setValueAtTime(centerFreq, now);
     filter.Q.setValueAtTime(1.2, now);
 
