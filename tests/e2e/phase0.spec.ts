@@ -7,6 +7,16 @@ test('Phase 0 smoke test renders WebGL canvas and exposes __GAME__', async ({ pa
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
+  await page.waitForSelector('#main-menu');
+
+  const menuScreen = await page.evaluate(() => window.__GAME__?.getScreen() ?? null);
+  expect(menuScreen).toBe('main_menu');
+
+  await page.evaluate(async () => {
+    const g = window.__GAME__;
+    if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'Smoke', seed: 1337, gameMode: 'survival' });
+  });
   await page.waitForSelector('#game-canvas');
 
   const debugState = await page.evaluate(() => {
@@ -22,7 +32,7 @@ test('Phase 0 smoke test renders WebGL canvas and exposes __GAME__', async ({ pa
   });
 
   expect(debugState).not.toBeNull();
-  expect(debugState?.screen).toBe('phase0');
+  expect(debugState?.screen).toBe('playing');
   expect(debugState?.mode).toBe('test');
   expect(debugState?.perf.meshTriangles).toBeGreaterThan(0);
   expect(errors).toEqual([]);

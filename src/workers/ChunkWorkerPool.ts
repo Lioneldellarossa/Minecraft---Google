@@ -1,7 +1,12 @@
 import { SUBCHUNK_COUNT } from '../core/constants';
 import { ChunkColumn, type ChunkColumnSerialized } from '../world/ChunkColumn';
 import { generateWorldChunk } from '../world/WorldGenerator';
-import { meshSubChunk, type ChunkNeighborhood, type SubChunkMeshData } from '../meshing/ChunkMesher';
+import {
+  defaultTintResolver,
+  meshSubChunk,
+  type ChunkNeighborhood,
+  type SubChunkMeshData,
+} from '../meshing/ChunkMesher';
 import type { WorkerRequest, WorkerResponse } from './workerProtocol';
 
 interface PendingJob {
@@ -102,12 +107,16 @@ export class ChunkWorkerPool {
     return new ChunkColumn(res.chunk.cx, res.chunk.cz, res.chunk);
   }
 
-  public async meshColumn(hood: ChunkNeighborhood, subChunkMask = 0xffff): Promise<SubChunkMeshData[]> {
+  public async meshColumn(
+    hood: ChunkNeighborhood,
+    subChunkMask = 0xffff,
+    aoEnabled = true,
+  ): Promise<SubChunkMeshData[]> {
     if (this.workers.length === 0) {
       const meshes: SubChunkMeshData[] = [];
       for (let sy = 0; sy < SUBCHUNK_COUNT; sy++) {
         if ((subChunkMask & (1 << sy)) === 0) continue;
-        meshes.push(meshSubChunk(hood, sy));
+        meshes.push(meshSubChunk(hood, sy, defaultTintResolver, aoEnabled));
       }
       return meshes;
     }
@@ -124,6 +133,7 @@ export class ChunkWorkerPool {
         kind: 'meshColumn',
         jobId: 0,
         subChunkMask,
+        aoEnabled,
         center,
         nx,
         px,

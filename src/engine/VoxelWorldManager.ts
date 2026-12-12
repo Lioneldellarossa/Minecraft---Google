@@ -1,6 +1,7 @@
 import { chunkKey, worldToChunkCoord } from '../core/coords';
 import { DEFAULT_RENDER_DISTANCE } from '../core/constants';
 import { recomputeInitialColumnLight, updateLightOnBlockChange } from '../lighting/VoxelLighting';
+import { applyChunkDelta, computeChunkDelta, type ChunkDeltaRecord } from '../storage/ChunkDelta';
 import { computeChunkDiff } from '../world/ChunkStreamer';
 import { WorldStore } from '../world/WorldStore';
 import { ChunkWorkerPool } from '../workers/ChunkWorkerPool';
@@ -8,13 +9,15 @@ import type { ChunkSceneRenderer } from '../render/ChunkSceneRenderer';
 
 export class VoxelWorldManager {
   public readonly store: WorldStore;
+  public readonly seed: number;
   private readonly workerPool: ChunkWorkerPool;
   private readonly renderer: ChunkSceneRenderer;
-  private readonly seed: number;
   private renderDistance: number;
+  private aoEnabled = true;
 
   private readonly generatingKeys = new Set<string>();
   private readonly meshingKeys = new Set<string>();
+  private readonly deltaCache = new Map<string, ChunkDeltaRecord>();
 
   public constructor(
     store: WorldStore,
@@ -22,12 +25,18 @@ export class VoxelWorldManager {
     renderer: ChunkSceneRenderer,
     seed = 1337,
     renderDistance = DEFAULT_RENDER_DISTANCE,
+    initialDeltas: readonly ChunkDeltaRecord[] = [],
   ) {
     this.store = store;
     this.workerPool = workerPool;
     this.renderer = renderer;
     this.seed = seed;
     this.renderDistance = renderDistance;
+    for (const d of initialDeltas) {
+      if (d.count > 0) {
+        this.deltaCache.set(chunkKey(d.cx, d.cz), d);
+      }
+    }
   }
 
   public setRenderDistance(rd: number): void {
@@ -36,6 +45,29 @@ export class VoxelWorldManager {
 
   public getRenderDistance(): number {
     return this.renderDistance;
+  }
+
+  public setAoEnabled(enabled: boolean): void {
+    if (this.aoEnabled === enabled) return;
+    this.aoEnabled = enabled;
+    for (const chunk of this.store.getAllChunks()) {
+      chunk.dirtyMask = 0xffff;
+    }
+  }
+
+  public collectAllDeltas(): ChunkDeltaRecord[] {
+    for (const chunk of this.store.getAllChunks()) {
+      if (!chunk.modified) continue;
+      const key = chunkKey(chunk.cx, chunk.cz);
+      const delta = computeChunkDelta(chunk, this.seed);
+      if (delta.count > 0) {
+        this.deltaCache.set(key, delta);
+      } else {
+        this.deltaCache.delete(key);
+      }
+      chunk.modified = false;
+    }
+    return Array.from(this.deltaCache.values());
   }
 
   public updateAroundPlayer(px: number, pz: number, maxDispatchesPerFrame = 8): void {
@@ -53,7 +85,13 @@ export class VoxelWorldManager {
     const diff = computeChunkDiff(centerCx, centerCz, this.renderDistance, loaded);
 
     for (const coord of diff.toUnload) {
-      this.store.removeChunk(coord.cx, coord.cz);
+      const removed = this.store.removeChunk(coord.cx, coord.cz);
+      if (removed?.modified) {
+        const delta = computeChunkDelta(removed, this.seed);
+        const key = chunkKey(coord.cx, coord.cz);
+        if (delta.count > 0) this.deltaCache.set(key, delta);
+        else this.deltaCache.delete(key);
+      }
       this.renderer.removeChunk(coord.cx, coord.cz);
     }
 
@@ -67,7 +105,6 @@ export class VoxelWorldManager {
       void this.generateAndQueueNeighbors(coord.cx, coord.cz);
     }
 
-    // Mesh dirty chunks (batched to avoid flooding main thread during initial burst)
     let meshDispatched = 0;
     for (const chunk of this.store.getAllChunks()) {
       if (chunk.dirtyMask === 0) continue;
@@ -93,9 +130,12 @@ export class VoxelWorldManager {
     const key = chunkKey(cx, cz);
     try {
       const chunk = await this.workerPool.generateChunk(cx, cz, this.seed);
+      const savedDelta = this.deltaCache.get(key);
+      if (savedDelta) {
+        applyChunkDelta(chunk, savedDelta);
+      }
       this.store.setChunk(chunk);
       recomputeInitialColumnLight(this.store, cx, cz);
-      // Mark cardinal neighbors dirty so boundary faces re-cull cleanly
       for (const [dx, dz] of [
         [-1, 0],
         [1, 0],
@@ -126,6 +166,7 @@ export class VoxelWorldManager {
           pz: this.store.getChunk(cx, cz + 1),
         },
         mask,
+        this.aoEnabled,
       );
       if (!this.store.hasChunk(cx, cz)) return;
       for (const m of meshes) {

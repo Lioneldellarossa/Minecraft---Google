@@ -35,6 +35,12 @@ test('M2 renders diverse biomes, trees, vegetation, and water deterministically'
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
+  await page.waitForSelector('#main-menu');
+  await page.evaluate(async () => {
+    const g = window.__GAME__;
+    if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'M2', seed: 1337, gameMode: 'survival' });
+  });
   await page.waitForSelector('#game-canvas');
 
   const outDir = path.resolve('test-artifacts/m2');

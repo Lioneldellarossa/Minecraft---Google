@@ -7,7 +7,7 @@ test('M6 renders passive/hostile voxel mobs, vitals HUD, combat, creeper crater,
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
-  await page.waitForSelector('#game-canvas');
+  await page.waitForSelector('#main-menu');
 
   const outDir = path.resolve('test-artifacts/m6');
   fs.mkdirSync(outDir, { recursive: true });
@@ -16,6 +16,7 @@ test('M6 renders passive/hostile voxel mobs, vitals HUD, combat, creeper crater,
   await page.evaluate(async () => {
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'M6', seed: 1337, gameMode: 'survival' });
     await g.waitForChunks();
 
     for (let x = -6; x <= 6; x++) {

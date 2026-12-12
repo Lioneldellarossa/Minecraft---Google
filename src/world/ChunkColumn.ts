@@ -18,6 +18,7 @@ export class ChunkColumn {
   public readonly heightMap: Uint8Array;
   public readonly biomeMap: Uint8Array;
   public dirtyMask: number;
+  public modified = false;
 
   public constructor(cx: number, cz: number, data?: ChunkColumnSerialized) {
     this.cx = cx;

@@ -7,7 +7,7 @@ test('M4 renders day/night sky cycle, dynamic torch BFS light, and stars/clouds'
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
-  await page.waitForSelector('#game-canvas');
+  await page.waitForSelector('#main-menu');
 
   const outDir = path.resolve('test-artifacts/m4');
   fs.mkdirSync(outDir, { recursive: true });
@@ -16,6 +16,7 @@ test('M4 renders day/night sky cycle, dynamic torch BFS light, and stars/clouds'
   const lightCheck = await page.evaluate(async () => {
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'M4', seed: 1337, gameMode: 'survival' });
     await g.waitForChunks();
 
     for (let x = -4; x <= 4; x++) {

@@ -58,6 +58,7 @@ export class WorldStore {
     const ly = Math.floor(wy);
     const lz = worldToLocalCoord(wz);
     chunk.setBlock(lx, ly, lz, id);
+    chunk.modified = true;
     this.markNeighborEdgeDirty(cx, cz, lx, ly, lz);
     return true;
   }
@@ -79,6 +80,7 @@ export class WorldStore {
     const ly = Math.floor(wy);
     const lz = worldToLocalCoord(wz);
     chunk.setMeta(lx, ly, lz, value);
+    chunk.modified = true;
     this.markNeighborEdgeDirty(cx, cz, lx, ly, lz);
     return true;
   }

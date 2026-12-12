@@ -1,7 +1,12 @@
 import { SUBCHUNK_COUNT } from '../core/constants';
 import { ChunkColumn } from '../world/ChunkColumn';
 import { generateWorldChunk } from '../world/WorldGenerator';
-import { meshSubChunk, type MeshBucketData, type SubChunkMeshData } from '../meshing/ChunkMesher';
+import {
+  defaultTintResolver,
+  meshSubChunk,
+  type MeshBucketData,
+  type SubChunkMeshData,
+} from '../meshing/ChunkMesher';
 import type { WorkerRequest, WorkerResponse } from './workerProtocol';
 
 function collectBucketBuffers(bucket: MeshBucketData, list: Transferable[]): void {
@@ -45,7 +50,7 @@ export function processWorkerRequest(req: WorkerRequest): {
 
   for (let sy = 0; sy < SUBCHUNK_COUNT; sy++) {
     if ((req.subChunkMask & (1 << sy)) === 0) continue;
-    const mesh = meshSubChunk({ center, nx, px, nz, pz }, sy);
+    const mesh = meshSubChunk({ center, nx, px, nz, pz }, sy, defaultTintResolver, req.aoEnabled);
     collectBucketBuffers(mesh.opaque, transferables);
     collectBucketBuffers(mesh.cutout, transferables);
     collectBucketBuffers(mesh.transparent, transferables);

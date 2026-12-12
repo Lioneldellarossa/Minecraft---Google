@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SoundEngine } from '../audio/SoundEngine';
 import { BlockIds, getBlockDef, type MaterialGroup } from '../blocks/BlockRegistry';
-import { DEFAULT_RENDER_DISTANCE, WORLD_HEIGHT } from '../core/constants';
+import { WORLD_HEIGHT } from '../core/constants';
 import { worldToChunkCoord } from '../core/coords';
 import { ChestManager } from '../gameplay/ChestManager';
 import { DroppedItemManager } from '../gameplay/DroppedItemManager';
@@ -36,15 +36,19 @@ import { MobRenderer } from '../render/MobRenderer';
 import { ParticleSystem } from '../render/ParticleSystem';
 import { SelectionAndCrackOverlay } from '../render/SelectionAndCrackOverlay';
 import { SkyRenderer } from '../render/SkyRenderer';
+import type { SavedWorldPayload } from '../storage/WorldStorage';
+import { F3DebugOverlay } from '../ui/F3DebugOverlay';
 import { InventoryScreen, renderSlotContent } from '../ui/InventoryScreen';
+import { PauseSettingsScreen } from '../ui/PauseSettingsScreen';
 import { DeathScreen, VitalsHud } from '../ui/VitalsHud';
 import { ChunkWorkerPool } from '../workers/ChunkWorkerPool';
 import { getBiomeDef } from '../world/Biomes';
+import { FluidSimulator } from '../world/FluidSimulator';
 import { DAY_DURATION_SECONDS, evaluateSkyState, TICKS_PER_DAY, type SkyState } from '../world/SkyTime';
 import { updateLightOnBlockChange } from '../lighting/VoxelLighting';
-import { FluidSimulator } from '../world/FluidSimulator';
 import { WorldStore } from '../world/WorldStore';
 import { InputManager } from './InputManager';
+import type { GameSettings } from './Settings';
 import { VoxelWorldManager } from './VoxelWorldManager';
 
 const MATERIAL_PARTICLE_COLORS: Record<MaterialGroup, number> = {
@@ -61,6 +65,20 @@ const MATERIAL_PARTICLE_COLORS: Record<MaterialGroup, number> = {
   snow: 0xf8fafc,
   foliage: 0x4b943a,
 };
+
+export interface GameLaunchConfig {
+  readonly worldId: string;
+  readonly worldName: string;
+  readonly seed: number;
+  readonly gameMode: 'survival' | 'creative';
+  readonly keepInventory: boolean;
+  readonly createdAt: number;
+  readonly savedPayload?: SavedWorldPayload | undefined;
+  readonly settings: GameSettings;
+  readonly onSaveWorld: (payload: SavedWorldPayload) => Promise<void>;
+  readonly onSettingsChanged: (next: GameSettings) => void;
+  readonly onQuitToMenu: () => void;
+}
 
 export class GameEngine {
   public readonly renderer: THREE.WebGLRenderer;
@@ -87,10 +105,14 @@ export class GameEngine {
   public readonly inventoryScreen: InventoryScreen;
   public readonly vitalsHud: VitalsHud;
   public readonly deathScreen: DeathScreen;
+  public readonly f3Overlay: F3DebugOverlay;
+  public readonly pauseScreen: PauseSettingsScreen;
 
-  public keepInventory = false;
+  public keepInventory: boolean;
   public spawnPoint = { x: 8.5, y: 90, z: 8.5 };
 
+  private readonly config: GameLaunchConfig;
+  private readonly container: HTMLElement;
   private readonly blockAccessor: BlockAccessor;
   private readonly hudEl: HTMLElement;
   private readonly hotbarEls: HTMLElement[] = [];
@@ -99,9 +121,11 @@ export class GameEngine {
   private readonly skyColorObj = new THREE.Color(0x7bc2f5);
   private readonly fogColorObj = new THREE.Color(0x99d1fa);
 
-  private baseFov = 75;
+  private settings: GameSettings;
+  private baseFov: number;
   private worldTimeTicks = 6000;
   private simTimeSec = 0;
+  private autoSaveTimer = 0;
   private currentSkyState: SkyState = evaluateSkyState(6000);
   private stepDistAccum = 0;
   private wasInWater = false;
@@ -122,7 +146,13 @@ export class GameEngine {
   private lastFrameMs = performance.now();
   private rafId = 0;
 
-  public constructor(container: HTMLElement, seed = 1337) {
+  public constructor(container: HTMLElement, config: GameLaunchConfig) {
+    this.container = container;
+    this.config = config;
+    this.settings = { ...config.settings };
+    this.keepInventory = config.keepInventory;
+    this.baseFov = this.settings.fov;
+
     container.innerHTML = '';
     container.style.cssText =
       'position:relative;width:100vw;height:100vh;overflow:hidden;margin:0;background:#87ceeb;user-select:none;';
@@ -142,7 +172,7 @@ export class GameEngine {
       this.baseFov,
       window.innerWidth / window.innerHeight,
       0.1,
-      180,
+      240,
     );
 
     const atlas = createAtlasTexture();
@@ -161,18 +191,41 @@ export class GameEngine {
       this.store,
       workerPool,
       chunkRenderer,
-      seed,
-      DEFAULT_RENDER_DISTANCE,
+      config.seed,
+      this.settings.renderDistance,
+      config.savedPayload?.chunkDeltas ?? [],
     );
 
     this.player = createInitialPlayerState(8.5, 90, 8.5);
     this.vitals = createSurvivalState();
-    this.inventory = new Inventory();
+    this.inventory = new Inventory(config.savedPayload?.player.inventory);
     this.furnaces = new FurnaceManager();
     this.chests = new ChestManager();
     this.fluids = new FluidSimulator();
     this.droppedItems = new DroppedItemManager();
     this.mobs = new MobManager();
+
+    // Restore saved player, entities, time if loading an existing world
+    if (config.savedPayload) {
+      const sp = config.savedPayload.player;
+      this.player.position.x = sp.position.x;
+      this.player.position.y = sp.position.y;
+      this.player.position.z = sp.position.z;
+      this.player.yaw = sp.yaw;
+      this.player.pitch = sp.pitch;
+      this.player.gameMode = sp.gameMode;
+      this.vitals.health = sp.health;
+      this.vitals.hunger = sp.hunger;
+      this.vitals.saturation = sp.saturation;
+      this.vitals.oxygen = sp.oxygen;
+      this.worldTimeTicks = config.savedPayload.meta.worldTimeTicks;
+      this.furnaces.loadAll(config.savedPayload.furnaces);
+      this.chests.loadAll(config.savedPayload.chests);
+      this.droppedItems.loadAll(config.savedPayload.droppedItems);
+      this.hasSpawnedOnSurface = true;
+    } else {
+      this.player.gameMode = config.gameMode;
+    }
 
     this.overlay = new SelectionAndCrackOverlay(this.scene);
     this.particles = new ParticleSystem(this.scene);
@@ -191,11 +244,29 @@ export class GameEngine {
       },
     );
     this.vitalsHud = new VitalsHud(container);
-    this.deathScreen = new DeathScreen(container, () => this.respawn());
+    this.deathScreen = new DeathScreen(
+      container,
+      () => this.respawn(),
+      () => {
+        void this.saveWorld().then(() => this.config.onQuitToMenu());
+      },
+    );
+    this.f3Overlay = new F3DebugOverlay(container);
+    this.pauseScreen = new PauseSettingsScreen(container, this.settings, {
+      onResume: () => {
+        this.input.requestPointerLock();
+      },
+      onSaveManual: () => this.saveWorld(),
+      onSettingsChanged: (next) => this.applySettings(next),
+      onSaveAndQuit: async () => {
+        await this.saveWorld();
+        this.config.onQuitToMenu();
+      },
+    });
 
     this.renderer.domElement.addEventListener('click', () => {
       this.sound.unlock();
-      if (!this.inventoryScreen.isOpen()) {
+      if (!this.inventoryScreen.isOpen() && !this.pauseScreen.isOpen()) {
         this.input.requestPointerLock();
       }
     });
@@ -203,18 +274,17 @@ export class GameEngine {
 
     this.input.onHotbarSelect(
       (idx) => {
-        if (this.inventoryScreen.isOpen()) return;
+        if (this.inventoryScreen.isOpen() || this.pauseScreen.isOpen()) return;
         this.sound.playUiClick();
         this.selectHotbarSlot(idx);
       },
       (delta) => {
-        if (this.inventoryScreen.isOpen()) return;
+        if (this.inventoryScreen.isOpen() || this.pauseScreen.isOpen()) return;
         this.sound.playUiClick();
         this.selectHotbarSlot((this.inventory.selectedSlot + delta + 9) % 9);
       },
     );
 
-    // Build M5 HUD (Crosshair + Mode Badge + Held Label + 9-Slot Hotbar)
     this.hudEl = document.createElement('div');
     this.hudEl.id = 'game-hud';
     this.hudEl.style.cssText =
@@ -254,7 +324,9 @@ export class GameEngine {
     this.hudEl.appendChild(hotbar);
     container.appendChild(this.hudEl);
 
-    this.selectHotbarSlot(0);
+    this.applySettings(this.settings);
+    this.setGameMode(this.player.gameMode);
+    this.selectHotbarSlot(this.inventory.selectedSlot);
     this.refreshHotbarUi(true);
     this.updateModeBadge();
 
@@ -264,8 +336,14 @@ export class GameEngine {
 
   private readonly handleGlobalKeys = (e: KeyboardEvent): void => {
     this.sound.unlock();
+    if (e.code === 'F3') {
+      e.preventDefault();
+      this.f3Overlay.toggle();
+      return;
+    }
     if (e.code === 'KeyE') {
       e.preventDefault();
+      if (this.pauseScreen.isOpen() || this.vitals.dead) return;
       if (this.inventoryScreen.isOpen()) {
         this.inventoryScreen.close();
       } else {
@@ -274,13 +352,75 @@ export class GameEngine {
         this.inventoryScreen.open('inventory');
       }
       this.sound.playUiClick();
-    } else if (e.code === 'Escape' && this.inventoryScreen.isOpen()) {
-      this.inventoryScreen.close();
-      this.sound.playUiClick();
-    } else if (e.code === 'KeyQ' && !this.inventoryScreen.isOpen()) {
+    } else if (e.code === 'Escape') {
+      if (this.inventoryScreen.isOpen()) {
+        this.inventoryScreen.close();
+        this.sound.playUiClick();
+      } else if (!this.vitals.dead) {
+        this.input.clearKeys();
+        if (this.pauseScreen.isOpen()) {
+          this.pauseScreen.close();
+        } else {
+          if (document.pointerLockElement) document.exitPointerLock();
+          this.pauseScreen.open(this.settings);
+        }
+        this.sound.playUiClick();
+      }
+    } else if (e.code === 'KeyQ' && !this.inventoryScreen.isOpen() && !this.pauseScreen.isOpen()) {
       this.dropHeldItem();
     }
   };
+
+  public applySettings(next: GameSettings): void {
+    this.settings = { ...next };
+    this.baseFov = next.fov;
+    this.worldManager.setRenderDistance(next.renderDistance);
+    this.worldManager.setAoEnabled(next.aoEnabled);
+    this.input.setSensitivity(next.mouseSensitivity);
+    this.sound.setMasterVolume(next.masterVolume);
+    this.skyRenderer.setCloudsEnabled(next.cloudsEnabled);
+    this.keepInventory = next.keepInventory;
+    this.config.onSettingsChanged(this.settings);
+  }
+
+  public exportSavePayload(): SavedWorldPayload {
+    return {
+      meta: {
+        id: this.config.worldId,
+        name: this.config.worldName,
+        seed: this.config.seed,
+        gameMode: this.player.gameMode,
+        keepInventory: this.keepInventory,
+        worldTimeTicks: Math.round(this.worldTimeTicks),
+        createdAt: this.config.createdAt,
+        lastPlayedAt: Date.now(),
+      },
+      player: {
+        position: { ...this.player.position },
+        yaw: this.player.yaw,
+        pitch: this.player.pitch,
+        health: this.vitals.health,
+        hunger: this.vitals.hunger,
+        saturation: this.vitals.saturation,
+        oxygen: this.vitals.oxygen,
+        gameMode: this.player.gameMode,
+        inventory: this.inventory.serialize(),
+      },
+      furnaces: this.furnaces.getAll(),
+      chests: this.chests.getAll(),
+      droppedItems: this.droppedItems.getItems().map((d) => ({
+        x: d.x,
+        y: d.y,
+        z: d.z,
+        stack: d.stack,
+      })),
+      chunkDeltas: this.worldManager.collectAllDeltas(),
+    };
+  }
+
+  public async saveWorld(): Promise<void> {
+    await this.config.onSaveWorld(this.exportSavePayload());
+  }
 
   public start(): void {
     this.lastFrameMs = performance.now();
@@ -353,7 +493,7 @@ export class GameEngine {
     this.player.gameMode = mode;
     if (mode !== 'creative') {
       this.player.isFlying = false;
-    } else if (this.inventory.hotbar.every((s) => s === null)) {
+    } else if (!this.config.savedPayload && this.inventory.hotbar.every((s) => s === null)) {
       const kit = ['grass_block', 'cobblestone', 'oak_planks', 'oak_log', 'glass', 'torch', 'crafting_table', 'furnace', 'diamond_pickaxe'];
       for (const k of kit) this.inventory.addItem(k, k === 'diamond_pickaxe' ? 1 : 64);
     }
@@ -416,7 +556,8 @@ export class GameEngine {
 
   private tick(dt: number, nowMs: number): void {
     this.simTimeSec += dt;
-    const modalOpen = this.inventoryScreen.isOpen();
+    const paused = this.pauseScreen.isOpen();
+    const modalOpen = this.inventoryScreen.isOpen() || paused;
 
     if (!modalOpen) {
       const look = this.input.consumeLookDelta();
@@ -473,8 +614,7 @@ export class GameEngine {
       }
     }
 
-    // Mob AI, Spawning, Projectiles & Creeper Explosions
-    if (chunkLoaded) {
+    if (chunkLoaded && !paused) {
       const mobRes = this.mobs.update(dt, this.store, {
         playerX: this.player.position.x,
         playerY: this.player.position.y,
@@ -537,56 +677,59 @@ export class GameEngine {
     }
     this.vitalsHud.update(this.vitals, this.player.gameMode);
 
-    // Background Furnace ticking & relighting
-    const litChanges = this.furnaces.tick(dt);
-    for (const c of litChanges) {
-      const cur = this.store.getBlock(c.x, c.y, c.z);
-      if (cur === BlockIds.FURNACE || cur === BlockIds.FURNACE_LIT) {
-        const meta = this.store.getMeta(c.x, c.y, c.z);
-        this.worldManager.setBlockAndRelight(
-          c.x,
-          c.y,
-          c.z,
-          c.lit ? BlockIds.FURNACE_LIT : BlockIds.FURNACE,
-          meta,
-        );
+    if (!paused) {
+      const litChanges = this.furnaces.tick(dt);
+      for (const c of litChanges) {
+        const cur = this.store.getBlock(c.x, c.y, c.z);
+        if (cur === BlockIds.FURNACE || cur === BlockIds.FURNACE_LIT) {
+          const meta = this.store.getMeta(c.x, c.y, c.z);
+          this.worldManager.setBlockAndRelight(
+            c.x,
+            c.y,
+            c.z,
+            c.lit ? BlockIds.FURNACE_LIT : BlockIds.FURNACE,
+            meta,
+          );
+        }
+      }
+      this.inventoryScreen.refreshDynamicProgress();
+
+      const picked = this.droppedItems.update(
+        dt,
+        this.blockAccessor,
+        this.player.position.x,
+        this.player.position.y,
+        this.player.position.z,
+        this.inventory,
+      );
+      if (picked > 0) {
+        this.sound.playPickup();
+        this.refreshHotbarUi(false);
+      }
+      this.droppedItemRenderer.sync(this.droppedItems.getItems(), this.simTimeSec);
+
+      if (chunkLoaded) {
+        const steamEvents = this.fluids.tick(dt, this.store);
+        for (const s of steamEvents) {
+          this.sound.playBreak('water');
+          this.particles.spawnBurst(s.x, s.y + 0.5, s.z, 0xe2e8f0, 10, 2.5, 2, 1.2);
+        }
+
+        this.torchParticleTimer += dt;
+        if (this.torchParticleTimer >= 0.18) {
+          this.torchParticleTimer = 0;
+          this.emitNearbyTorchParticles();
+        }
+      }
+
+      this.worldTimeTicks += (TICKS_PER_DAY / DAY_DURATION_SECONDS) * dt;
+      this.autoSaveTimer += dt;
+      if (this.autoSaveTimer >= 30) {
+        this.autoSaveTimer = 0;
+        void this.saveWorld();
       }
     }
-    this.inventoryScreen.refreshDynamicProgress();
 
-    // Dropped 3D item physics & magnetic pickup
-    const picked = this.droppedItems.update(
-      dt,
-      this.blockAccessor,
-      this.player.position.x,
-      this.player.position.y,
-      this.player.position.z,
-      this.inventory,
-    );
-    if (picked > 0) {
-      this.sound.playPickup();
-      this.refreshHotbarUi(false);
-    }
-    this.droppedItemRenderer.sync(this.droppedItems.getItems(), this.simTimeSec);
-
-    // Fluid spread & Water+Lava reactions
-    if (chunkLoaded) {
-      const steamEvents = this.fluids.tick(dt, this.store);
-      for (const s of steamEvents) {
-        this.sound.playBreak('water');
-        this.particles.spawnBurst(s.x, s.y + 0.5, s.z, 0xe2e8f0, 10, 2.5, 2, 1.2);
-      }
-
-      // Ambient flame & smoke particles on nearby torches
-      this.torchParticleTimer += dt;
-      if (this.torchParticleTimer >= 0.18) {
-        this.torchParticleTimer = 0;
-        this.emitNearbyTorchParticles();
-      }
-    }
-
-    // Advance world day/night cycle
-    this.worldTimeTicks += (TICKS_PER_DAY / DAY_DURATION_SECONDS) * dt;
     this.updateAtmosphere(dt);
 
     const targetFov = this.baseFov + (this.player.isSprinting ? 8 : 0);
@@ -605,6 +748,32 @@ export class GameEngine {
     }
     this.particles.update(dt);
     this.refreshHotbarUi(false);
+
+    if (this.f3Overlay.isVisible()) {
+      const bx = Math.floor(this.player.position.x);
+      const by = Math.floor(this.player.position.y);
+      const bz = Math.floor(this.player.position.z);
+      const biomeDef = getBiomeDef(this.store.getBiome(bx, bz));
+      this.f3Overlay.update({
+        fps: this.fps,
+        frameTimeMs: this.frameTimeMs,
+        x: this.player.position.x,
+        y: this.player.position.y,
+        z: this.player.position.z,
+        yaw: this.player.yaw,
+        pitch: this.player.pitch,
+        biomeName: `${biomeDef.displayName} (${biomeDef.key})`,
+        skyLight: this.store.getSkyLight(bx, by, bz),
+        blockLight: this.store.getBlockLight(bx, by, bz),
+        loadedChunks: this.store.getChunkCount(),
+        triangles: this.renderer.info.render.triangles,
+        drawCalls: this.renderer.info.render.calls,
+        geometries: this.renderer.info.memory.geometries,
+        worldTicks: this.worldTimeTicks,
+        dayCount: this.currentSkyState.dayCount,
+        gameMode: this.player.gameMode,
+      });
+    }
   }
 
   private syncCamera(): void {
@@ -640,7 +809,6 @@ export class GameEngine {
 
     const hit = this.currentTarget;
 
-    // Check Mob Melee Attack before block mining on Left Mouse
     if (this.input.isLeftMouseDown() && this.meleeCooldown <= 0) {
       const dir = rayDirFromYawPitch(this.player.yaw, this.player.pitch);
       const mobHit = this.mobs.raycastHitMob(
@@ -1054,7 +1222,7 @@ export class GameEngine {
 
   private updateModeBadge(): void {
     const modeName = this.player.gameMode === 'creative' ? 'Kreativ' : 'Überleben';
-    this.modeBadgeEl.textContent = `VoxelCraft — Modus: ${modeName} | E: Inventar | Q: Droppen | Klick: Maus sperren`;
+    this.modeBadgeEl.textContent = `VoxelCraft — ${this.config.worldName} (${modeName}) | E: Inventar | F3: Debug | Esc: Pause`;
   }
 
   public getPerfStats(): {
@@ -1063,6 +1231,7 @@ export class GameEngine {
     readonly loadedChunks: number;
     readonly meshTriangles: number;
     readonly drawCalls: number;
+    readonly geometries: number;
   } {
     return {
       fps: this.fps,
@@ -1070,6 +1239,7 @@ export class GameEngine {
       loadedChunks: this.store.getChunkCount(),
       meshTriangles: this.renderer.info.render.triangles,
       drawCalls: this.renderer.info.render.calls,
+      geometries: this.renderer.info.memory.geometries,
     };
   }
 
@@ -1089,5 +1259,6 @@ export class GameEngine {
     this.worldManager.dispose();
     this.materials.dispose();
     this.renderer.dispose();
+    this.container.innerHTML = '';
   }
 }

@@ -7,11 +7,12 @@ test('M3 supports physics, raycasting, selection box, mining cracks, and block p
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
-  await page.waitForSelector('#game-canvas');
+  await page.waitForSelector('#main-menu');
 
   await page.evaluate(async () => {
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'M3', seed: 1337, gameMode: 'survival' });
     await g.waitForChunks();
 
     // Build a clean flat stone platform at y=99..100 for deterministic interaction testing

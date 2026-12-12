@@ -52,6 +52,7 @@ export interface PerfDebugStats {
   readonly loadedChunks: number;
   readonly meshTriangles: number;
   readonly drawCalls: number;
+  readonly geometries?: number;
 }
 
 export interface LoadedChunkDebugInfo {
@@ -117,6 +118,7 @@ export interface GameDebugBridge {
   startNewWorld(options: StartWorldOptions): Promise<void>;
   waitForChunks(): Promise<void>;
   stepSimulation(dtSeconds: number): void;
+  saveWorldNow?(): Promise<void>;
 }
 
 declare global {

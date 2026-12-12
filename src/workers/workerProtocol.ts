@@ -13,6 +13,7 @@ export interface MeshColumnRequest {
   readonly kind: 'meshColumn';
   readonly jobId: number;
   readonly subChunkMask: number;
+  readonly aoEnabled: boolean;
   readonly center: ChunkColumnSerialized;
   readonly nx?: ChunkColumnSerialized | undefined;
   readonly px?: ChunkColumnSerialized | undefined;

@@ -353,6 +353,7 @@ function emitGreedySlice(
   sliceCoord: number,
   dir: number,
   tintResolver: BiomeTintResolver,
+  aoEnabled: boolean,
 ): void {
   const normal = FACE_NORMALS[dir] ?? [0, 1, 0];
   SLICE_GRID.fill(null);
@@ -393,7 +394,9 @@ function emitGreedySlice(
       const biomeId = applyTint ? getBiomeNeighbor(hood, x, z) : 0;
       const tint = applyTint ? tintResolver(biomeId, def.tint) : WHITE_TINT;
 
-      const ao = computeFaceAoTuple(hood, x, y, z, dir);
+      const ao: readonly [number, number, number, number] = aoEnabled
+        ? computeFaceAoTuple(hood, x, y, z, dir)
+        : [3, 3, 3, 3];
       const skyLight = getSkyNeighbor(hood, nx, ny, nz);
       const blockLight = getBlockLightNeighbor(hood, nx, ny, nz);
 
@@ -611,6 +614,7 @@ export function meshSubChunk(
   hood: ChunkNeighborhood,
   sy: number,
   tintResolver: BiomeTintResolver = defaultTintResolver,
+  aoEnabled = true,
 ): SubChunkMeshData {
   const opaque = new DynamicMeshBuilder();
   const cutout = new DynamicMeshBuilder();
@@ -623,7 +627,7 @@ export function meshSubChunk(
     // 1. Greedy Meshing for opaque cubes across all 6 face directions
     for (let dir = 0; dir < 6; dir++) {
       for (let slice = 0; slice < SUBCHUNK_HEIGHT; slice++) {
-        emitGreedySlice(opaque, hood, yBase, slice, dir, tintResolver);
+        emitGreedySlice(opaque, hood, yBase, slice, dir, tintResolver, aoEnabled);
       }
     }
 

@@ -7,11 +7,12 @@ test('M1 loads chunks around player, runs Web Worker greedy meshing, and renders
   page.on('pageerror', (err) => errors.push(err.message));
 
   await page.goto('/');
-  await page.waitForSelector('#game-canvas');
+  await page.waitForSelector('#main-menu');
 
   await page.evaluate(async () => {
     const g = window.__GAME__;
     if (!g) throw new Error('Missing __GAME__');
+    await g.startNewWorld({ name: 'M1', seed: 1337, gameMode: 'survival' });
     await g.waitForChunks();
     g.setBlock(6, 80, 6, 'oak_log');
     g.setBlock(7, 80, 6, 'glass');
