@@ -286,15 +286,17 @@ export function generateAtlasPixels(): Uint8ClampedArray {
     }
   }
 
-  // Torch
-  for (let y = 6; y < 16; y++) {
-    setPixel(pixels, TileIds.TORCH, 7, y, [138, 96, 52, 255]);
-    setPixel(pixels, TileIds.TORCH, 8, y, [118, 80, 42, 255]);
-  }
-  for (let y = 2; y < 6; y++) {
-    for (let x = 7; x < 9; x++) {
-      setPixel(pixels, TileIds.TORCH, x, y, y < 4 ? [255, 242, 120, 255] : [255, 154, 34, 255]);
+  // Torch (full 16x16 wood handle bottom + glowing orange/yellow flame top for crisp 3D post mapping)
+  fillNoisyTile(pixels, TileIds.TORCH, [132, 90, 48], 12);
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 16; x++) {
+      const core = y >= 1 && y <= 3 && x >= 4 && x <= 11;
+      const rgba: Rgba = core ? [255, 245, 130, 255] : [255, 148, 28, 255];
+      setPixel(pixels, TileIds.TORCH, x, y, rgba);
     }
+  }
+  for (let x = 0; x < 16; x++) {
+    setPixel(pixels, TileIds.TORCH, x, 5, [76, 48, 26, 255]);
   }
 
   // Wool, Snow, Snow Grass, Ice, Obsidian

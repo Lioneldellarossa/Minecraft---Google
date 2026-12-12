@@ -131,10 +131,11 @@ class DynamicMeshBuilder {
     tint: readonly [number, number, number],
     skyLight: number,
     blockLight: number,
+    stretchUv = false,
   ): void {
-    const w = x1 - x0;
-    const h = y1 - y0;
-    const d = z1 - z0;
+    const w = stretchUv ? 1 : x1 - x0;
+    const h = stretchUv ? 1 : y1 - y0;
+    const d = stretchUv ? 1 : z1 - z0;
     const shadeColor = (s: number): readonly [number, number, number] => [
       tint[0] * s,
       tint[1] * s,
@@ -523,16 +524,16 @@ function emitNonOpaqueBlock(
     const ox = wall === 1 ? 0.28 : wall === 2 ? -0.28 : 0;
     const oz = wall === 3 ? 0.28 : wall === 4 ? -0.28 : 0;
     const oy = wall === 0 ? 0 : 0.2;
-    cutout.addBox(x + 0.43 + ox, y + oy, z + 0.43 + oz, x + 0.57 + ox, y + 0.65 + oy, z + 0.57 + oz, def.faces, WHITE_TINT, sky, 14);
+    cutout.addBox(x + 0.42 + ox, y + oy, z + 0.42 + oz, x + 0.58 + ox, y + 0.68 + oy, z + 0.58 + oz, def.faces, WHITE_TINT, sky, 14, true);
     return;
   }
 
   if (def.geometry === 'ladder') {
     const facing = meta & 0x03; // 0=+Z, 1=-Z, 2=+X, 3=-X
-    if (facing === 0) cutout.addBox(x, y, z + 0.92, x + 1, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk);
-    else if (facing === 1) cutout.addBox(x, y, z, x + 1, y + 1, z + 0.08, def.faces, WHITE_TINT, sky, blk);
-    else if (facing === 2) cutout.addBox(x + 0.92, y, z, x + 1, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk);
-    else cutout.addBox(x, y, z, x + 0.08, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk);
+    if (facing === 0) cutout.addBox(x, y, z + 0.92, x + 1, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk, true);
+    else if (facing === 1) cutout.addBox(x, y, z, x + 1, y + 1, z + 0.08, def.faces, WHITE_TINT, sky, blk, true);
+    else if (facing === 2) cutout.addBox(x + 0.92, y, z, x + 1, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk, true);
+    else cutout.addBox(x, y, z, x + 0.08, y + 1, z + 1, def.faces, WHITE_TINT, sky, blk, true);
     return;
   }
 
@@ -558,10 +559,10 @@ function emitNonOpaqueBlock(
     const facing = (meta & 0x03) ^ (isOpen ? 2 : 0);
     const doorTile = isUpper ? TileIds.OAK_DOOR_UPPER : TileIds.OAK_DOOR_LOWER;
     const faces = { top: doorTile, bottom: doorTile, side: doorTile, front: doorTile };
-    if (facing === 0) cutout.addBox(x, y, z + 0.82, x + 1, y + 1, z + 1, faces, WHITE_TINT, sky, blk);
-    else if (facing === 1) cutout.addBox(x, y, z, x + 1, y + 1, z + 0.18, faces, WHITE_TINT, sky, blk);
-    else if (facing === 2) cutout.addBox(x + 0.82, y, z, x + 1, y + 1, z + 1, faces, WHITE_TINT, sky, blk);
-    else cutout.addBox(x, y, z, x + 0.18, y + 1, z + 1, faces, WHITE_TINT, sky, blk);
+    if (facing === 0) cutout.addBox(x, y, z + 0.82, x + 1, y + 1, z + 1, faces, WHITE_TINT, sky, blk, true);
+    else if (facing === 1) cutout.addBox(x, y, z, x + 1, y + 1, z + 0.18, faces, WHITE_TINT, sky, blk, true);
+    else if (facing === 2) cutout.addBox(x + 0.82, y, z, x + 1, y + 1, z + 1, faces, WHITE_TINT, sky, blk, true);
+    else cutout.addBox(x, y, z, x + 0.18, y + 1, z + 1, faces, WHITE_TINT, sky, blk, true);
     return;
   }
 

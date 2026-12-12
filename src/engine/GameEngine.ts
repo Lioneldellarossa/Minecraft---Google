@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SoundEngine } from '../audio/SoundEngine';
 import { BlockIds, getBlockByKey, getBlockDef, type MaterialGroup } from '../blocks/BlockRegistry';
 import { DEFAULT_RENDER_DISTANCE, WORLD_HEIGHT } from '../core/constants';
 import { worldToChunkCoord } from '../core/coords';
@@ -14,8 +15,10 @@ import { createChunkMaterialSet, type ChunkMaterialSet } from '../render/ChunkMa
 import { ChunkSceneRenderer } from '../render/ChunkSceneRenderer';
 import { ParticleSystem } from '../render/ParticleSystem';
 import { SelectionAndCrackOverlay } from '../render/SelectionAndCrackOverlay';
+import { SkyRenderer } from '../render/SkyRenderer';
 import { ChunkWorkerPool } from '../workers/ChunkWorkerPool';
 import { getBiomeDef } from '../world/Biomes';
+import { DAY_DURATION_SECONDS, evaluateSkyState, TICKS_PER_DAY, type SkyState } from '../world/SkyTime';
 import { WorldStore } from '../world/WorldStore';
 import { InputManager } from './InputManager';
 import { VoxelWorldManager } from './VoxelWorldManager';
@@ -63,14 +66,22 @@ export class GameEngine {
   public readonly input: InputManager;
   public readonly overlay: SelectionAndCrackOverlay;
   public readonly particles: ParticleSystem;
+  public readonly skyRenderer: SkyRenderer;
+  public readonly sound: SoundEngine;
 
   private readonly blockAccessor: BlockAccessor;
   private readonly hudEl: HTMLElement;
   private readonly hotbarEls: HTMLElement[] = [];
   private readonly modeBadgeEl: HTMLElement;
+  private readonly skyColorObj = new THREE.Color(0x7bc2f5);
+  private readonly fogColorObj = new THREE.Color(0x99d1fa);
 
   private selectedSlot = 0;
   private baseFov = 75;
+  private worldTimeTicks = 6000;
+  private currentSkyState: SkyState = evaluateSkyState(6000);
+  private stepDistAccum = 0;
+  private wasInWater = false;
   private currentTarget: VoxelRaycastHit | null = null;
   private breakTargetKey = '';
   private breakProgress = 0;
@@ -130,15 +141,25 @@ export class GameEngine {
     this.player = createInitialPlayerState(8.5, 90, 8.5);
     this.overlay = new SelectionAndCrackOverlay(this.scene);
     this.particles = new ParticleSystem(this.scene);
+    this.skyRenderer = new SkyRenderer(this.scene);
+    this.sound = new SoundEngine();
     this.input = new InputManager(this.renderer.domElement);
 
     this.renderer.domElement.addEventListener('click', () => {
+      this.sound.unlock();
       this.input.requestPointerLock();
     });
+    window.addEventListener('keydown', () => this.sound.unlock(), { once: true });
 
     this.input.onHotbarSelect(
-      (idx) => this.selectHotbarSlot(idx),
-      (delta) => this.selectHotbarSlot((this.selectedSlot + delta + 9) % 9),
+      (idx) => {
+        this.sound.playUiClick();
+        this.selectHotbarSlot(idx);
+      },
+      (delta) => {
+        this.sound.playUiClick();
+        this.selectHotbarSlot((this.selectedSlot + delta + 9) % 9);
+      },
     );
 
     // Build M3 HUD (Crosshair + Mode Badge + 9-Slot Hotbar)
@@ -231,6 +252,15 @@ export class GameEngine {
     this.baseFov = Math.max(60, Math.min(110, fov));
   }
 
+  public setTime(ticks: number): void {
+    this.worldTimeTicks = Math.max(0, ticks);
+    this.updateAtmosphere(0);
+  }
+
+  public getWorldTime(): SkyState {
+    return this.currentSkyState;
+  }
+
   public getTargetBlock(): VoxelRaycastHit | null {
     return this.currentTarget;
   }
@@ -302,11 +332,18 @@ export class GameEngine {
       this.physicsAccumulator += dt;
       const fixedDt = 1 / 60;
       while (this.physicsAccumulator >= fixedDt) {
+        const prevX = this.player.position.x;
+        const prevZ = this.player.position.z;
         const pInput = this.input.readPlayerInput();
         stepPlayerPhysics(this.player, pInput, this.blockAccessor, fixedDt, nowMs);
+        this.updateFootstepAudio(prevX, prevZ);
         this.physicsAccumulator -= fixedDt;
       }
     }
+
+    // Advance world day/night cycle
+    this.worldTimeTicks += (TICKS_PER_DAY / DAY_DURATION_SECONDS) * dt;
+    this.updateAtmosphere(dt);
 
     // Smooth sprint FOV kick
     const targetFov = this.baseFov + (this.player.isSprinting ? 8 : 0);
@@ -418,18 +455,16 @@ export class GameEngine {
     if (id === BlockIds.OAK_DOOR) {
       const meta = this.store.getMeta(bx, by, bz);
       const isUpper = (meta & 0x08) !== 0;
-      this.store.setBlock(bx, by, bz, BlockIds.AIR);
-      this.store.setMeta(bx, by, bz, 0);
+      this.worldManager.setBlockAndRelight(bx, by, bz, BlockIds.AIR, 0);
       const partnerY = isUpper ? by - 1 : by + 1;
       if (this.store.getBlock(bx, partnerY, bz) === BlockIds.OAK_DOOR) {
-        this.store.setBlock(bx, partnerY, bz, BlockIds.AIR);
-        this.store.setMeta(bx, partnerY, bz, 0);
+        this.worldManager.setBlockAndRelight(bx, partnerY, bz, BlockIds.AIR, 0);
       }
     } else {
-      this.store.setBlock(bx, by, bz, BlockIds.AIR);
-      this.store.setMeta(bx, by, bz, 0);
+      this.worldManager.setBlockAndRelight(bx, by, bz, BlockIds.AIR, 0);
     }
 
+    this.sound.playBreak(def.materialGroup);
     this.particles.spawnBurst(
       bx + 0.5,
       by + 0.5,
@@ -451,6 +486,7 @@ export class GameEngine {
       const pMeta = this.store.getMeta(bx, partnerY, bz);
       this.store.setMeta(bx, partnerY, bz, (pMeta & ~0x04) | (nextOpen & 0x04));
     }
+    this.sound.playDoor();
   }
 
   private placeSelectedBlock(hit: VoxelRaycastHit): void {
@@ -486,10 +522,9 @@ export class GameEngine {
       const above = this.store.getBlock(px, py + 1, pz);
       if (!getBlockDef(above).replaceable) return;
       const facing = this.playerFacingDir();
-      this.store.setBlock(px, py, pz, BlockIds.OAK_DOOR);
-      this.store.setMeta(px, py, pz, facing);
-      this.store.setBlock(px, py + 1, pz, BlockIds.OAK_DOOR);
-      this.store.setMeta(px, py + 1, pz, facing | 0x08);
+      this.worldManager.setBlockAndRelight(px, py, pz, BlockIds.OAK_DOOR, facing);
+      this.worldManager.setBlockAndRelight(px, py + 1, pz, BlockIds.OAK_DOOR, facing | 0x08);
+      this.sound.playPlace(def.materialGroup);
       this.updateTargetBlock();
       return;
     }
@@ -505,9 +540,47 @@ export class GameEngine {
       meta = this.playerFacingDir();
     }
 
-    this.store.setBlock(px, py, pz, def.id);
-    this.store.setMeta(px, py, pz, meta);
+    this.worldManager.setBlockAndRelight(px, py, pz, def.id, meta);
+    this.sound.playPlace(def.materialGroup);
     this.updateTargetBlock();
+  }
+
+  private updateFootstepAudio(prevX: number, prevZ: number): void {
+    if (this.player.inWater && !this.wasInWater) {
+      this.sound.playBreak('water');
+    }
+    this.wasInWater = this.player.inWater;
+
+    if (!this.player.onGround || this.player.isSneaking || this.player.isFlying) return;
+    const moved = Math.hypot(this.player.position.x - prevX, this.player.position.z - prevZ);
+    this.stepDistAccum += moved;
+    if (this.stepDistAccum >= 1.85) {
+      this.stepDistAccum = 0;
+      const belowId = this.store.getBlock(
+        Math.floor(this.player.position.x),
+        Math.floor(this.player.position.y - 0.1),
+        Math.floor(this.player.position.z),
+      );
+      const group = getBlockDef(belowId).materialGroup;
+      this.sound.playStep(group);
+    }
+  }
+
+  private updateAtmosphere(dt: number): void {
+    const sky = evaluateSkyState(this.worldTimeTicks);
+    this.currentSkyState = sky;
+    this.skyColorObj.setHex(sky.skyHex);
+    this.fogColorObj.setHex(this.player.headInWater ? 0x164a94 : sky.fogHex);
+
+    this.scene.background = this.player.headInWater ? this.fogColorObj : this.skyColorObj;
+    const rdBlocks = this.worldManager.getRenderDistance() * 16;
+    const fogNear = this.player.headInWater ? 4 : Math.max(48, rdBlocks * 0.56);
+    const fogFar = this.player.headInWater ? 34 : Math.max(96, rdBlocks * 0.96);
+
+    this.materials.setSunIntensity(sky.sunIntensity);
+    this.materials.setFog(this.fogColorObj, fogNear, fogFar);
+    this.materials.setUnderwater(this.player.headInWater);
+    this.skyRenderer.update(this.player.position.x, this.player.position.z, sky, dt);
   }
 
   private playerFacingDir(): number {
@@ -549,6 +622,7 @@ export class GameEngine {
     this.stop();
     this.overlay.dispose();
     this.particles.dispose();
+    this.skyRenderer.dispose();
     this.worldManager.dispose();
     this.materials.dispose();
     this.renderer.dispose();

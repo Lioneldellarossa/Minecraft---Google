@@ -39,6 +39,14 @@ function bootstrap(): void {
           pitch: engine.player.pitch,
           fov: engine.camera.fov,
         }),
+        getWorldTime: () => {
+          const sky = engine.getWorldTime();
+          return {
+            ticks: Math.round(sky.ticks),
+            dayCount: sky.dayCount,
+            phase: sky.phase,
+          };
+        },
         getFps: () => engine.getPerfStats().fps,
         getPerfStats: () => engine.getPerfStats(),
         getLoadedChunks: () =>
@@ -66,11 +74,11 @@ function bootstrap(): void {
         },
         teleport: (x, y, z) => engine.teleport(x, y, z),
         setLook: (yaw, pitch) => engine.setLook(yaw, pitch),
+        setTime: (ticks) => engine.setTime(ticks),
         setBlock: (x, y, z, blockKey, meta = 0) => {
           const def = getBlockByKey(blockKey);
           if (!def) return;
-          engine.store.setBlock(x, y, z, def.id);
-          engine.store.setMeta(x, y, z, meta);
+          engine.worldManager.setBlockAndRelight(x, y, z, def.id, meta);
         },
         setGameMode: (mode) => engine.setGameMode(mode),
         waitForChunks: () =>

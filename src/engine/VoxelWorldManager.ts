@@ -1,5 +1,6 @@
 import { chunkKey, worldToChunkCoord } from '../core/coords';
 import { DEFAULT_RENDER_DISTANCE } from '../core/constants';
+import { recomputeInitialColumnLight, updateLightOnBlockChange } from '../lighting/VoxelLighting';
 import { computeChunkDiff } from '../world/ChunkStreamer';
 import { WorldStore } from '../world/WorldStore';
 import { ChunkWorkerPool } from '../workers/ChunkWorkerPool';
@@ -81,11 +82,19 @@ export class VoxelWorldManager {
     }
   }
 
+  public setBlockAndRelight(wx: number, wy: number, wz: number, id: number, meta = 0): void {
+    const prev = this.store.getBlock(wx, wy, wz);
+    this.store.setBlock(wx, wy, wz, id);
+    this.store.setMeta(wx, wy, wz, meta);
+    updateLightOnBlockChange(this.store, wx, wy, wz, prev, id);
+  }
+
   private async generateAndQueueNeighbors(cx: number, cz: number): Promise<void> {
     const key = chunkKey(cx, cz);
     try {
       const chunk = await this.workerPool.generateChunk(cx, cz, this.seed);
       this.store.setChunk(chunk);
+      recomputeInitialColumnLight(this.store, cx, cz);
       // Mark cardinal neighbors dirty so boundary faces re-cull cleanly
       for (const [dx, dz] of [
         [-1, 0],

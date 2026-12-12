@@ -31,12 +31,12 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m3/`) geprüft
 
 ## M4: Beleuchtung, Atmosphäre & Audio
-- [ ] Unit-Tests (BFS SkyLight & BlockLight, dynamische Removal/Add-Updates, Per-Vertex AO, Tag/Nacht-Kurven)
-- [ ] Zweikanal-Voxel-Beleuchtung per BFS (Sky 0–15 + Block 0–15) inkl. dynamischem Update
-- [ ] Per-Vertex Ambient Occlusion
-- [ ] Tag-/Nacht-Zyklus (Sonne, Mond, Sterne, Himmels-/Nebelfarbe, 3D-Wolken)
-- [ ] Prozedurale Web-Audio-Sound-Engine (Materialgruppen, UI, Schaden, Aufsammeln)
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m4/`) geprüft
+- [x] Unit-Tests (BFS SkyLight & BlockLight, dynamische Removal/Add-Updates, Per-Vertex AO, Tag/Nacht-Kurven)
+- [x] Zweikanal-Voxel-Beleuchtung per BFS (Sky 0–15 + Block 0–15) inkl. dynamischem Update
+- [x] Per-Vertex Ambient Occlusion
+- [x] Tag-/Nacht-Zyklus (Sonne, Mond, Sterne, Himmels-/Nebelfarbe, 3D-Wolken)
+- [x] Prozedurale Web-Audio-Sound-Engine (Materialgruppen, UI, Schaden, Aufsammeln)
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m4/`) geprüft
 
 ## M5: Inventar, Werkzeuge, Crafting & Schmelzen
 - [ ] Unit-Tests (Inventar-Slots, Stack/Split/Shift-Transfer, 2x2 & 3x3 Rezepte, Tool-Tiers/Haltbarkeit, Ofen, Drops)

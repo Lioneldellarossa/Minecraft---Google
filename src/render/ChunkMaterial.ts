@@ -8,6 +8,7 @@ export interface ChunkMaterialSet {
   readonly transparent: THREE.ShaderMaterial;
   setSunIntensity(intensity: number): void;
   setFog(color: THREE.Color, near: number, far: number): void;
+  setUnderwater(underwater: boolean): void;
   dispose(): void;
 }
 
@@ -39,6 +40,7 @@ uniform sampler2D uAtlas;
 uniform float uTileSpan;
 uniform float uSunIntensity;
 uniform float uAlphaTest;
+uniform float uUnderwater;
 uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
@@ -61,12 +63,15 @@ void main() {
 
   float skyLevel = vLight.x * uSunIntensity;
   float blockLevel = vLight.y;
-  float lightStrength = clamp(max(skyLevel, blockLevel), 0.06, 1.0);
-  vec3 blockGlow = vec3(1.0, 0.86, 0.68) * (blockLevel * 0.24);
-  vec3 litColor = texel.rgb * vColor * lightStrength + texel.rgb * blockGlow;
+  float lightStrength = clamp(max(skyLevel, blockLevel), 0.08, 1.0);
+  vec3 warmTint = mix(vec3(1.0), vec3(1.08, 0.88, 0.64), clamp(blockLevel - skyLevel * 0.6, 0.0, 1.0));
+  vec3 litColor = texel.rgb * vColor * lightStrength * warmTint;
 
   float fogFactor = clamp((vViewDist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
   vec3 finalColor = mix(litColor, uFogColor, fogFactor);
+  if (uUnderwater > 0.5) {
+    finalColor = mix(finalColor, vec3(0.08, 0.28, 0.62), 0.42);
+  }
 
   gl_FragColor = vec4(finalColor, texel.a);
   #include <colorspace_fragment>
@@ -92,6 +97,7 @@ export function createChunkMaterialSet(atlasTexture: THREE.Texture): ChunkMateri
         uFogNear: { value: 70 },
         uFogFar: { value: 140 },
         uAlphaTest: { value: opts.alphaTest },
+        uUnderwater: { value: 0.0 },
       },
       transparent: opts.transparent,
       depthWrite: opts.depthWrite,
@@ -120,6 +126,13 @@ export function createChunkMaterialSet(atlasTexture: THREE.Texture): ChunkMateri
         if (uNear) uNear.value = near;
         const uFar = m.uniforms['uFogFar'];
         if (uFar) uFar.value = far;
+      }
+    },
+    setUnderwater(underwater: boolean): void {
+      const val = underwater ? 1.0 : 0.0;
+      for (const m of [opaque, cutout, transparent]) {
+        const u = m.uniforms['uUnderwater'];
+        if (u) u.value = val;
       }
     },
     dispose(): void {
