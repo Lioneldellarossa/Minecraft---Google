@@ -55,11 +55,11 @@
 - [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m6/`) geprüft
 
 ## M7: Erweiterte Welt-Mechaniken
-- [ ] Unit-Tests (Truhen-Speicher, Türen, Leitern, Fackel-Halterung, Wasser/Lava-Ausbreitung & Obsidian/Bruchstein)
-- [ ] Funktionierende Truhen (27 Slots persistent), öffenbare Türen, kletterbare Leitern, Boden-/Wand-Fackeln
-- [ ] Flüssigkeits-Ausbreitung (Wasser 7 / Lava 3 Blöcke, Wasser + Lava = Bruchstein/Obsidian)
-- [ ] Partikelsystem (Bruchsplitter, Fackelrauch/-flamme, Wasserspritzer, Explosionen)
-- [ ] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m7/`) geprüft
+- [x] Unit-Tests (Truhen-Speicher, Türen, Leitern, Fackel-Halterung, Wasser/Lava-Ausbreitung & Obsidian/Bruchstein)
+- [x] Funktionierende Truhen (27 Slots persistent), öffenbare Türen, kletterbare Leitern, Boden-/Wand-Fackeln
+- [x] Flüssigkeits-Ausbreitung (Wasser 7 / Lava 3 Blöcke, Wasser + Lava = Bruchstein/Obsidian)
+- [x] Partikelsystem (Bruchsplitter, Fackelrauch/-flamme, Wasserspritzer, Explosionen)
+- [x] `tsc --noEmit`, `lint`, `vitest run`, `build` & Playwright E2E inkl. Screenshots (`test-artifacts/m7/`) geprüft
 
 ## M8: Persistenz, Menüs, Einstellungen & Audit
 - [ ] Unit-Tests (Chunk-Delta-Komprimierung, Savegame-Serialisierung, F3-Metriken)

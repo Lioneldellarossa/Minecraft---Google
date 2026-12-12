@@ -3,6 +3,7 @@ import { SoundEngine } from '../audio/SoundEngine';
 import { BlockIds, getBlockDef, type MaterialGroup } from '../blocks/BlockRegistry';
 import { DEFAULT_RENDER_DISTANCE, WORLD_HEIGHT } from '../core/constants';
 import { worldToChunkCoord } from '../core/coords';
+import { ChestManager } from '../gameplay/ChestManager';
 import { DroppedItemManager } from '../gameplay/DroppedItemManager';
 import { FurnaceManager } from '../gameplay/FurnaceManager';
 import { createItemStack, Inventory } from '../gameplay/Inventory';
@@ -41,6 +42,7 @@ import { ChunkWorkerPool } from '../workers/ChunkWorkerPool';
 import { getBiomeDef } from '../world/Biomes';
 import { DAY_DURATION_SECONDS, evaluateSkyState, TICKS_PER_DAY, type SkyState } from '../world/SkyTime';
 import { updateLightOnBlockChange } from '../lighting/VoxelLighting';
+import { FluidSimulator } from '../world/FluidSimulator';
 import { WorldStore } from '../world/WorldStore';
 import { InputManager } from './InputManager';
 import { VoxelWorldManager } from './VoxelWorldManager';
@@ -71,6 +73,8 @@ export class GameEngine {
   public readonly vitals: SurvivalState;
   public readonly inventory: Inventory;
   public readonly furnaces: FurnaceManager;
+  public readonly chests: ChestManager;
+  public readonly fluids: FluidSimulator;
   public readonly droppedItems: DroppedItemManager;
   public readonly mobs: MobManager;
   public readonly input: InputManager;
@@ -107,6 +111,7 @@ export class GameEngine {
   private creativeBreakCooldown = 0;
   private meleeCooldown = 0;
   private hitParticleTimer = 0;
+  private torchParticleTimer = 0;
   private hasSpawnedOnSurface = false;
   private physicsAccumulator = 0;
   private lastInventorySig = '';
@@ -164,6 +169,8 @@ export class GameEngine {
     this.vitals = createSurvivalState();
     this.inventory = new Inventory();
     this.furnaces = new FurnaceManager();
+    this.chests = new ChestManager();
+    this.fluids = new FluidSimulator();
     this.droppedItems = new DroppedItemManager();
     this.mobs = new MobManager();
 
@@ -562,6 +569,22 @@ export class GameEngine {
     }
     this.droppedItemRenderer.sync(this.droppedItems.getItems(), this.simTimeSec);
 
+    // Fluid spread & Water+Lava reactions
+    if (chunkLoaded) {
+      const steamEvents = this.fluids.tick(dt, this.store);
+      for (const s of steamEvents) {
+        this.sound.playBreak('water');
+        this.particles.spawnBurst(s.x, s.y + 0.5, s.z, 0xe2e8f0, 10, 2.5, 2, 1.2);
+      }
+
+      // Ambient flame & smoke particles on nearby torches
+      this.torchParticleTimer += dt;
+      if (this.torchParticleTimer >= 0.18) {
+        this.torchParticleTimer = 0;
+        this.emitNearbyTorchParticles();
+      }
+    }
+
     // Advance world day/night cycle
     this.worldTimeTicks += (TICKS_PER_DAY / DAY_DURATION_SECONDS) * dt;
     this.updateAtmosphere(dt);
@@ -704,7 +727,10 @@ export class GameEngine {
           this.openModal('crafting_table');
         } else if (hit.blockId === BlockIds.FURNACE || hit.blockId === BlockIds.FURNACE_LIT) {
           const furnace = this.furnaces.getOrCreate(`${hit.bx},${hit.by},${hit.bz}`);
-          this.openModal('furnace', furnace);
+          this.openModal('furnace', { furnace });
+        } else if (hit.blockId === BlockIds.CHEST) {
+          const chest = this.chests.getOrCreate(`${hit.bx},${hit.by},${hit.bz}`);
+          this.openModal('chest', { chest });
         }
       } else if (this.player.gameMode === 'survival' && tryEatFood(this.vitals, this.inventory)) {
         this.sound.playPickup();
@@ -725,13 +751,16 @@ export class GameEngine {
   }
 
   private openModal(
-    mode: 'crafting_table' | 'furnace',
-    furnace?: ReturnType<FurnaceManager['getOrCreate']>,
+    mode: 'crafting_table' | 'furnace' | 'chest',
+    opts?: {
+      furnace?: ReturnType<FurnaceManager['getOrCreate']>;
+      chest?: ReturnType<ChestManager['getOrCreate']>;
+    },
   ): void {
     this.input.clearKeys();
     if (document.pointerLockElement) document.exitPointerLock();
     this.sound.playUiClick();
-    this.inventoryScreen.open(mode, furnace ? { furnace } : undefined);
+    this.inventoryScreen.open(mode, opts);
   }
 
   private breakBlockAt(
@@ -764,7 +793,17 @@ export class GameEngine {
           if (extra) this.droppedItems.spawn(bx + 0.5, by + 0.4, bz + 0.5, extra);
         }
       }
+    } else if (id === BlockIds.CHEST) {
+      const removed = this.chests.remove(`${bx},${by},${bz}`);
+      if (removed) {
+        for (const slot of removed.slots) {
+          if (slot) this.droppedItems.spawn(bx + 0.5, by + 0.4, bz + 0.5, slot);
+        }
+      }
     }
+
+    this.checkTorchSupportNeighbors(bx, by, bz);
+    this.fluids.scheduleAround(bx, by, bz, this.store);
 
     if (shouldDrop && def.dropItemKey) {
       if (id !== BlockIds.TALL_GRASS || Math.random() < 0.25) {
@@ -860,16 +899,22 @@ export class GameEngine {
       else if (hit.nz === 1) meta = 4;
       else if (hit.nz === -1) meta = 3;
       else meta = 0;
+    } else if (def.id === BlockIds.LADDER) {
+      if (hit.nz === -1) meta = 0;
+      else if (hit.nz === 1) meta = 1;
+      else if (hit.nx === -1) meta = 2;
+      else if (hit.nx === 1) meta = 3;
+      else meta = this.playerFacingDir();
     } else if (
       def.id === BlockIds.FURNACE ||
       def.id === BlockIds.CHEST ||
-      def.id === BlockIds.LADDER ||
       def.id === BlockIds.OAK_STAIRS
     ) {
       meta = this.playerFacingDir();
     }
 
     this.worldManager.setBlockAndRelight(px, py, pz, def.id, meta);
+    this.fluids.scheduleAround(px, py, pz, this.store);
     if (this.player.gameMode !== 'creative') this.inventory.consumeSelected(1);
     this.sound.playPlace(def.materialGroup);
     this.refreshHotbarUi(true);
@@ -905,6 +950,16 @@ export class GameEngine {
   private updateFootstepAudio(prevX: number, prevZ: number): void {
     if (this.player.inWater && !this.wasInWater) {
       this.sound.playBreak('water');
+      this.particles.spawnBurst(
+        this.player.position.x,
+        this.player.position.y + 0.6,
+        this.player.position.z,
+        0x60a5fa,
+        12,
+        3.2,
+        16,
+        0.9,
+      );
     }
     this.wasInWater = this.player.inWater;
 
@@ -920,6 +975,55 @@ export class GameEngine {
       );
       const group = getBlockDef(belowId).materialGroup;
       this.sound.playStep(group);
+    }
+  }
+
+  private checkTorchSupportNeighbors(bx: number, by: number, bz: number): void {
+    const checks: readonly [number, number, number, number][] = [
+      [bx, by + 1, bz, 0],
+      [bx + 1, by, bz, 2],
+      [bx - 1, by, bz, 1],
+      [bx, by, bz + 1, 4],
+      [bx, by, bz - 1, 3],
+    ];
+    for (const [tx, ty, tz, reqMeta] of checks) {
+      if (this.store.getBlock(tx, ty, tz) === BlockIds.TORCH && (this.store.getMeta(tx, ty, tz) & 0x07) === reqMeta) {
+        this.worldManager.setBlockAndRelight(tx, ty, tz, BlockIds.AIR, 0);
+        this.droppedItems.spawn(tx + 0.5, ty + 0.3, tz + 0.5, createItemStack('torch', 1));
+      }
+    }
+  }
+
+  private emitNearbyTorchParticles(): void {
+    const px = Math.floor(this.player.position.x);
+    const py = Math.floor(this.player.position.y + 1);
+    const pz = Math.floor(this.player.position.z);
+
+    for (let dy = -3; dy <= 4; dy++) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const tx = px + dx;
+          const ty = py + dy;
+          const tz = pz + dz;
+          if (this.store.getBlock(tx, ty, tz) !== BlockIds.TORCH) continue;
+          const wall = this.store.getMeta(tx, ty, tz) & 0x07;
+          const ox = wall === 1 ? 0.28 : wall === 2 ? -0.28 : 0;
+          const oz = wall === 3 ? 0.28 : wall === 4 ? -0.28 : 0;
+          const oy = wall === 0 ? 0.72 : 0.92;
+          this.particles.spawnSingle({
+            x: tx + 0.5 + ox + (Math.random() - 0.5) * 0.06,
+            y: ty + oy,
+            z: tz + 0.5 + oz + (Math.random() - 0.5) * 0.06,
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: 0.9 + Math.random() * 0.5,
+            vz: (Math.random() - 0.5) * 0.25,
+            colorHex: Math.random() < 0.65 ? 0xfacc15 : 0x94a3b8,
+            maxLife: 0.45,
+            gravity: -0.4,
+            scale: 0.55,
+          });
+        }
+      }
     }
   }
 

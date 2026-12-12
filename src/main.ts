@@ -104,6 +104,7 @@ function bootstrap(): void {
           const def = getBlockByKey(blockKey);
           if (!def) return;
           engine.worldManager.setBlockAndRelight(x, y, z, def.id, meta);
+          engine.fluids.scheduleAround(x, y, z, engine.store);
         },
         giveItem: (itemId, count = 1) => engine.giveItem(itemId, count),
         setGameMode: (mode) => engine.setGameMode(mode),
